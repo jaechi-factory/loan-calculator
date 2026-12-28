@@ -237,9 +237,9 @@ export const INCOME_RULES = {
  * debts: [{ type, ...DEBT_RULES[type]의 값 }]
  * empty는 calculate와 같아요. 쓸 연소득이 0원이거나 비어 있으면 empty와 errors 없이 result가 null이에요.
  * 기존 대출이 하나라도 틀리면 한도가 실제보다 커 보이지 않게 계산하지 않아요.
- * 방식마다 기존 대출까지 넣은 결과, 기존 대출이 없을 때의 결과(withoutDebts), 그 차이(dsrIncrease, maxPrincipalDecrease)를 돌려줘요.
+ * methods에 든 방식마다 기존 대출까지 넣은 결과, 기존 대출이 없을 때의 결과(withoutDebts), 그 차이(dsrIncrease, maxPrincipalDecrease)를 돌려줘요.
  */
-export function calculateLimit(loan, income, debts = []) {
+export function calculateLimit(loan, income, debts = [], methods = ['equalPrincipal', 'equalPayment']) {
   const empty = emptyFields(loan);
   const errors = [...checkLoan(loan), ...check(INCOME_RULES, income), ...checkDebts(debts)];
   if (empty.length || errors.length) return { empty, errors, result: null };
@@ -262,29 +262,34 @@ export function calculateLimit(loan, income, debts = []) {
   const limitWith = (other, total, method) => {
     // 나눗셈 오차로 경계가 뒤집히지 않게 (갚는 돈 ÷ 햇수 + 기존 대출) ÷ 연소득 ≤ 기준을 정수로 비교해요.
     const within = (sum) => (sum * 12 + other * repayMonths) * 100 <= limitPercent * annualIncome * repayMonths;
+    // 1원을 빌릴 때 1년에 갚는 돈(달마다의 원 단위 반올림이 없는 식)
+    const perWon = (12 / repayMonths) * (method === 'equalPrincipal' ? 1 + (monthlyRate * (repayMonths + 1)) / 2
+      : monthlyRate === 0 ? 1 : levelPayment(1, monthlyRate, repayMonths) * repayMonths);
+    const room = Math.max(0, (limitPercent * annualIncome) / 100 - other);
+    const byFormula = Math.floor(Number((room / perWon).toPrecision(15)));
     // 갚는 돈은 원금보다 작을 수 없으므로 이자가 없을 때의 한도가 위쪽 끝이에요. 만 원 단위로 좁혀 가요.
     let low = 0;
     let high = Math.max(0, Math.floor(((limitPercent * annualIncome - other * 100) * repayMonths) / 12000000));
+    // 답은 식으로 구한 값 바로 옆이라, 맞는지 확인하고 그 사이만 좁혀요. 벗어나면 처음부터 좁혀 가요.
+    const near = floorMan(byFormula);
+    if (near - 1 > low && within(repaid((near - 1) * 10000, method))) low = near - 1;
+    if (near + 2 <= high && near + 2 > low && !within(repaid((near + 2) * 10000, method))) high = near + 1;
     while (low < high) {
       const middle = Math.ceil((low + high) / 2);
       if (within(repaid(middle * 10000, method))) low = middle;
       else high = middle - 1;
     }
-    // 1원을 빌릴 때 1년에 갚는 돈(달마다의 원 단위 반올림이 없는 식)
-    const perWon = (12 / repayMonths) * (method === 'equalPrincipal' ? 1 + (monthlyRate * (repayMonths + 1)) / 2
-      : monthlyRate === 0 ? 1 : levelPayment(1, monthlyRate, repayMonths) * repayMonths);
-    const room = Math.max(0, (limitPercent * annualIncome) / 100 - other);
     return {
       dsr: ((total * 12) / repayMonths + other) / annualIncome,
       withinLimit: within(total),
       maxPrincipal: low * 10000, // 화면에 쓰는 값
-      maxPrincipalByFormula: Math.floor(Number((room / perWon).toPrecision(15))), // 대조용. 반올림 때문에 일정표와 몇십 원 다를 수 있어요
+      maxPrincipalByFormula: byFormula, // 대조용. 반올림 때문에 일정표와 몇십 원 다를 수 있어요
       incomeMultiple: (low * 10000) / annualIncome,
     };
   };
 
   const result = { annualIncome, limitPercent, annualDebts };
-  for (const method of ['equalPrincipal', 'equalPayment']) {
+  for (const method of methods) {
     const total = repaid(loan.principal, method);
     const withoutDebts = limitWith(0, total, method);
     const withDebts = annualDebts ? limitWith(annualDebts, total, method) : withoutDebts;
@@ -297,4 +302,37 @@ export function calculateLimit(loan, income, debts = []) {
     };
   }
   return { empty, errors, result };
+}
+
+// 최대 빌릴 수 있는 돈을 보는 네 경우: 빌리는 곳 × 만기(년)
+const CASES = [['bank', 30], ['bank', 40], ['nonbank', 30], ['nonbank', 40]];
+
+/**
+ * 네 경우마다 최대 빌릴 수 있는 돈과, principal을 빌릴 때의 DSR(원리금균등 기준).
+ * income은 계산에 쓰는 연소득의 합(0보다 큼), remaining은 앞으로 내야 할 돈이에요. 어느 경우도 remaining을 넘지 않아요.
+ * byIncome은 소득과 빚만으로 따진 한도, withoutDebts는 빚이 없을 때의 최대예요.
+ */
+export const calculateCases = ({ principal = 0, rate, income, debts, remaining }) =>
+  CASES.map(([sector, years]) => {
+    const { equalPayment } = calculateLimit({ ...DEFAULTS, principal, rate, months: years * 12 }, { ownIncome: income, basis: 'individual', sector }, debts, ['equalPayment']).result;
+    return {
+      sector,
+      years,
+      dsr: equalPayment.dsr,
+      withinLimit: equalPayment.withinLimit,
+      byIncome: equalPayment.maxPrincipal,
+      max: Math.min(equalPayment.maxPrincipal, remaining),
+      withoutDebts: Math.min(equalPayment.withoutDebts.maxPrincipal, remaining),
+    };
+  });
+
+// 달별 내역을 12달씩 묶어요: 그해에 낸 돈, 원금, 이자, 그해 말 남은 빚
+export function byYear(rows) {
+  const years = [];
+  for (let i = 0; i < rows.length; i += 12) {
+    const months = rows.slice(i, i + 12);
+    const sum = (key) => months.reduce((total, row) => total + row[key], 0);
+    years.push({ payment: sum('payment'), principal: sum('principal'), interest: sum('interest'), closing: months.at(-1).closing, months });
+  }
+  return years;
 }

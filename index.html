@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- 넣은 값이 밖으로 나갈 길을 막아요: 이 사이트의 파일만 읽고, 바깥으로 보내는 요청은 하나도 허용하지 않아요. -->
+<!-- 답한 값이 밖으로 나갈 길을 막아요: 이 사이트의 파일만 읽고, 바깥으로 보내는 요청은 하나도 허용하지 않아요. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>성동자이리버뷰 잔금대출 계산기</title>
@@ -13,189 +13,116 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<div class="sr" id="live" role="status"></div>
-<div class="app" id="app">
-  <header class="topbar seed-app-bar__root seed-app-bar__root--theme_android">
+<div class="sr" id="live" aria-live="polite"></div>
+<div class="app">
+  <header class="seed-app-bar__root seed-app-bar__root--theme_android">
     <div class="seed-app-bar__background seed-app-bar__background--tone_layer"></div>
     <div class="seed-app-bar-main__root seed-app-bar-main__root--theme_android seed-app-bar-main__root--tone_layer">
       <h1 class="seed-app-bar-main__title seed-app-bar-main__title--layout_withSubtitle seed-app-bar-main__title--tone_layer">성동자이리버뷰 잔금대출 계산기</h1>
       <span class="seed-app-bar-main__subtitle seed-app-bar-main__subtitle--layout_withSubtitle seed-app-bar-main__subtitle--tone_layer">입주자모집공고 2023년 12월 1일 기준</span>
     </div>
-    <div class="seed-app-bar__right"><button type="button" id="reset" class="seed-app-bar__textButton seed-app-bar__textButton--tone_layer"><span class="seed-app-bar__textButtonLabel">처음 값으로</span></button></div>
-    <div class="mini" id="mini" aria-hidden="true"></div>
   </header>
-  <main class="layout">
-    <section class="block a-summary" id="summary" aria-labelledby="summary-title"></section>
-    <div class="side">
-      <section class="block a-cond" aria-labelledby="cond-title">
-        <div class="block-head"><h2 class="block-title" id="cond-title">대출 조건을 바꾸면 모든 결과가 바로 다시 계산돼요</h2>
-          <p class="desc">돈은 만 원 단위로 넣어요.</p></div>
-        <div class="stack">
-          <div data-field="principal"></div>
-          <div data-field="rate"></div>
-          <div class="row2"><div data-field="months"></div><div data-field="graceMonths"></div></div>
-          <p class="desc" id="months-note">40년 만기가 되는지는 은행마다 다를 수 있어요. 만기가 30년이면 빌릴 수 있는 돈이 줄어요.</p>
-          <div data-field="startMonth"></div>
-          <div class="part">
-            <h3 class="sub-title">미리 갚을 때 붙는 수수료</h3>
-            <p class="desc gap-b">대출 시작부터 정한 기간 안에 미리 갚으면 붙어요. 기간이 지날수록 줄어드는 계산은 하지 않아서 실제보다 많게 나올 수 있어요.</p>
-            <div class="row2"><div data-field="feeRate"></div><div data-field="feeMonths"></div></div>
-          </div>
-        </div>
-        <p class="fineprint">넣은 값은 이 브라우저에만 남고 어디로도 보내지 않아요.</p>
-      </section>
-      <section class="block a-changes" id="changes" aria-labelledby="changes-title"></section>
-      <section class="block a-save" aria-labelledby="save-title" hidden>
-        <div class="block-head"><h2 class="block-title" id="save-title">이름과 숫자 4자리로 저장하면 다른 기기에서도 불러올 수 있어요</h2>
-          <p class="desc">저장하지 않아도 계산기는 그대로 쓸 수 있어요. 넣은 값은 이 브라우저에 남아 있어요.</p></div>
-        <div id="save-body"></div>
-      </section>
-    </div>
-    <section class="block a-limit" aria-labelledby="limit-title">
-      <div class="block-head"><h2 class="block-title" id="limit-title">연소득과 기존 대출을 넣으면 얼마까지 빌릴 수 있는지 보여요</h2>
-        <p class="desc">DSR은 1년에 갚는 돈이 연소득에서 차지하는 비율이에요. 은행은 이 비율이 기준을 넘지 않을 때까지만 빌려줘요.</p></div>
-      <div class="stack">
-        <div id="dsr"></div>
-        <div class="stress">
-          <div class="seed-callout__root seed-callout__root--tone_informative"><div class="seed-callout__content">
-            <h3 class="seed-callout__title seed-callout__title--tone_informative">성동자이리버뷰 잔금대출은 스트레스 DSR 적용 대상이 아니에요</h3>
-            <div class="seed-callout__description seed-callout__description--tone_informative">
-              <p>은행이 한도를 계산할 때 실제 금리에 금리를 더 얹어 보는 제도예요. 얹으면 빌릴 수 있는 돈이 줄어요.</p>
-              <dl>
-                <div><dt>대상이 아닌 이유</dt><dd>2024년 2월 25일까지 입주자모집공고가 난 사업장의 잔금대출에는 적용하지 않는다는 규정이 있어요. 성동자이리버뷰는 입주자모집공고가 2023년 12월 1일(수도권)이라 그보다 앞서요. 공고일을 규정에 대 본 결과이고, 금융당국이나 은행이 이 단지를 두고 내놓은 공식 답변은 아니에요.</dd></div>
-                <div><dt>그래서 이 계산기는</dt><dd>금리를 더 얹지 않고 넣은 금리 그대로 DSR을 계산해요. 기존 대출도 넣은 금리 그대로 계산해요.</dd></div>
-                <div><dt>빌리기 전에 확인할 것</dt><dd>단지와 협약한 은행이 아닌 곳이나 2금융에서 빌리면 스트레스 DSR을 적용하는지 그 금융사에 먼저 확인해 주세요. 은행은 기존 대출에 금리를 얹어 계산할 수 있고, 그러면 빌릴 수 있는 돈이 이 계산보다 적어져요. 최종 판단은 대출을 내주는 금융사의 심사예요.</dd></div>
-              </dl>
-            </div>
+  <!-- 결과가 화면 밖일 때 붙는 줄. 화면 읽기에는 #live로 알려서 여기서는 숨겨요. -->
+  <div class="mini-wrap" aria-hidden="true"><div class="mini seed-page-banner__root seed-page-banner__root--tone_neutral-variant_weak" id="mini" hidden><div class="seed-page-banner__content" id="mini-text"></div></div></div>
+  <div id="mini-space"></div>
+  <main id="main">
+    <p class="lead" id="lead">묻는 말에 차례로 답하면 최대 빌릴 수 있는 돈과 매달 내는 돈을 알려 드려요.</p>
+    <div class="lead-callout seed-callout__root seed-callout__root--tone_neutral" id="revisit" hidden><div class="seed-callout__content"><span class="seed-callout__title seed-callout__title--tone_neutral">지난번에 답한 값으로 계산했어요.</span> <span class="seed-callout__description seed-callout__description--tone_neutral">답을 고치면 아래 결과가 바로 바뀌어요.</span></div></div>
+
+    <section class="q"><div data-field="price"></div></section>
+    <section class="q" hidden><div data-field="deposit"></div>
+      <div class="res inline" id="remaining" hidden><div class="line"><span>앞으로 내야 할 돈</span><b></b></div></div>
+    </section>
+    <section class="q" hidden><div data-field="income"></div></section>
+    <section class="q" hidden><span class="q-title" id="spouse-label">배우자가 있나요?</span>
+      <div data-segment="spouse"></div>
+      <p class="q-note" id="spouse-kept" hidden></p>
+      <div class="q-sub" id="spouse-income" hidden><div data-field="spouseIncome"></div></div>
+    </section>
+    <section class="q" id="debt-question" hidden><span class="q-title" id="debt-label">갚고 있는 빚이 있나요?</span>
+      <div data-segment="debt"></div>
+      <p class="q-note">잔금대출로 갚을 중도금대출은 빼고 답해 주세요.</p>
+      <div class="who" id="debts-me" hidden></div>
+      <div class="who" id="debts-spouse" hidden></div>
+      <p class="q-note" id="debt-waiting" hidden>빚을 넣으면 다음 질문이 열려요.</p>
+    </section>
+    <section class="q" hidden><div data-field="rate"></div>
+      <div class="res" id="no-income" hidden><div class="seed-callout__root seed-callout__root--tone_neutral"><div class="seed-callout__content"><span class="seed-callout__title seed-callout__title--tone_neutral">연소득이 0원이라 계산할 수 없어요.</span> <span class="seed-callout__description seed-callout__description--tone_neutral">내 연소득이나 배우자 연소득을 넣어 주세요.</span></div></div></div>
+      <div class="res" id="max" role="region" aria-labelledby="max-title" hidden>
+        <h2 class="res-title" id="max-title" tabindex="-1">최대 빌릴 수 있는 돈</h2>
+        <div id="max-cases"></div>
+        <p class="fine">빌릴 곳이 은행이면 1금융 줄을 보세요. 40년 만기가 되는지는 은행마다 달라요. DSR은 연소득에서 1년에 갚는 원금과 이자가 차지하는 비율이에요.</p>
+        <div class="seed-callout__root seed-callout__root--tone_informative"><div class="seed-callout__content"><span class="seed-callout__title seed-callout__title--tone_informative">성동자이리버뷰 잔금대출은 스트레스 DSR 적용 대상이 아니에요.</span> <span class="seed-callout__description seed-callout__description--tone_informative">그래서 넣은 금리 그대로 계산했어요.</span></div></div>
+        <p class="fine">어림값이에요. 최종 금액은 대출을 내주는 금융사의 심사로 정해져요.</p>
+        <div class="seed-accordion__root basis"><div class="seed-accordion__item seed-accordion__item--variant_inline" data-state="closed">
+          <h3 class="seed-accordion__header"><button type="button" class="seed-accordion__trigger seed-accordion__trigger--variant_inline seed-accordion__trigger--size_medium" id="basis" aria-expanded="false" aria-controls="basis-panel">
+            <span class="seed-accordion__body"><span class="seed-accordion__title seed-accordion__title--size_medium">계산 기준과 예외</span></span>
+            <span class="seed-accordion__suffixIcon seed-accordion__suffixIcon--size_medium" data-state="closed"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></h3>
+          <div class="seed-accordion__content" data-state="closed" id="basis-panel" role="region" aria-labelledby="basis" hidden><dl>
+            <div><dt>분양권을 사서 계약했다면 스트레스 DSR 적용 대상이에요</dt><dd>금리가 더 얹혀서 이 계산보다 적게 빌릴 수 있어요.</dd></div>
+            <div><dt>대상이 아닌 이유</dt><dd>2024년 2월 25일까지 입주자모집공고가 난 단지의 잔금대출에는 적용하지 않는다는 규정이 있어요. 성동자이리버뷰는 공고일이 2023년 12월 1일이에요. 공고일을 규정에 대 본 결과이고, 금융당국이나 은행의 공식 답변은 아니에요.</dd></div>
+            <div><dt>더 적게 나올 수 있는 경우</dt><dd>은행은 시세·감정가의 70%까지만 빌려주고 내부 기준도 봐요. 가진 빚에 금리를 얹어 계산하기도 해요.</dd></div>
+            <div><dt>먼저 확인할 곳</dt><dd>2금융이나 단지와 협약하지 않은 은행에서 빌리면 조건과 스트레스 DSR 적용을 그 금융사에 먼저 확인해 주세요.</dd></div>
+          </dl></div>
+        </div></div>
+      </div>
+    </section>
+    <section class="q" hidden><div data-field="loan"></div>
+      <div id="loan-result" hidden>
+        <div id="own"></div>
+        <div class="res" id="pay" role="region" aria-labelledby="pay-title"><h2 class="res-title" id="pay-title">매달 내는 돈</h2><div id="pay-body"></div></div>
+        <div class="res years"><div class="seed-accordion__root"><div class="seed-accordion__item seed-accordion__item--variant_inline" data-state="closed">
+          <h3 class="seed-accordion__header"><button type="button" class="seed-accordion__trigger seed-accordion__trigger--variant_inline seed-accordion__trigger--size_large" id="years" aria-expanded="false" aria-controls="years-panel">
+            <span class="seed-accordion__body"><span class="seed-accordion__title seed-accordion__title--size_large">연도별로 보기</span></span>
+            <span class="seed-accordion__suffixIcon seed-accordion__suffixIcon--size_large" data-state="closed"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></h3>
+          <div class="seed-accordion__content" data-state="closed" id="years-panel" role="region" aria-labelledby="years" hidden><div class="years-body">
+            <div data-segment="term"></div>
+            <div class="legend" aria-hidden="true"><span><span class="swatch sw-equalPayment"></span>원리금균등</span><span><span class="swatch sw-equalPrincipal"></span>원금균등</span></div>
+            <div class="chart"><svg id="chart" role="img"></svg></div>
+            <div class="tbl-wrap" id="table" tabindex="0" role="region"><table class="tbl">
+              <thead><tr><th rowspan="2" scope="col">연차</th><th colspan="4" class="grp" scope="colgroup">원리금균등</th><th colspan="4" class="grp" scope="colgroup">원금균등</th></tr>
+              <tr><th scope="col">낸 돈</th><th scope="col">원금</th><th scope="col">이자</th><th scope="col">남은 빚</th><th scope="col">낸 돈</th><th scope="col">원금</th><th scope="col">이자</th><th scope="col">남은 빚</th></tr></thead>
+              <tbody id="rows"></tbody></table></div>
+            <p class="fine">표의 단위는 만 원이에요. 연차를 누르면 그해의 달별 금액이 보여요. 만 원 아래를 반올림해서 달별 숫자를 더하면 1만 원쯤 다를 수 있어요.</p>
           </div></div>
-          <div class="seed-callout__root seed-callout__root--tone_warning"><div class="seed-callout__content">
-            <h3 class="seed-callout__title seed-callout__title--tone_warning">분양권을 전매로 샀다면 해당하지 않아요</h3>
-            <div class="seed-callout__description seed-callout__description--tone_warning">이 안내는 처음 분양 계약한 경우의 이야기예요. 분양권을 사서 계약했다면 스트레스 DSR이 붙어서 빌릴 수 있는 돈이 이 계산보다 적을 수 있어요.</div>
-          </div></div>
-        </div>
-      </div>
-      <div class="part" id="max"></div>
-      <div class="part stack">
-        <h3 class="sub-title">소득과 빌리는 곳</h3>
-        <div class="seed-field__root">
-          <div class="seed-field__header"><span class="seed-field-label__root seed-field-label__root--weight_medium" aria-hidden="true">소득 기준</span></div>
-          <div data-segment="basis"></div>
-        </div>
-        <div data-field="ownIncome"></div>
-        <div data-field="spouseIncome"></div>
-        <div class="seed-field__root">
-          <div class="seed-field__header"><span class="seed-field-label__root seed-field-label__root--weight_medium" aria-hidden="true">빌리는 곳</span></div>
-          <div data-segment="sector" aria-describedby="sector-desc"></div>
-          <div class="seed-field__footer"><span class="seed-field__description" id="sector-desc">은행은 1금융, 저축은행·보험사·지역 농협·신협·새마을금고는 2금융이에요.</span></div>
-        </div>
-      </div>
-      <div class="part" id="debts"></div>
-    </section>
-    <section class="block a-charts" aria-labelledby="charts-title">
-      <div class="block-head"><h2 class="block-title" id="charts-title">그래프로 남은 빚과 매달 내는 돈이 달마다 어떻게 바뀌는지 봐요</h2>
-        <p class="desc" data-filled>금액은 만 원 단위예요. 그래프를 누르고 있거나 마우스를 올리면 그 달의 금액이 보여요.</p></div>
-      <div id="charts-empty"></div>
-      <div class="legend" data-filled aria-hidden="true"><span><span class="swatch sw-equalPrincipal"></span>원금균등</span><span><span class="swatch sw-equalPayment"></span>원리금균등</span></div>
-      <div class="chart" data-filled id="chart-balance"><h3>남은 빚</h3><svg role="img"></svg><div class="tip"></div></div>
-      <div class="chart" data-filled id="chart-payment"><h3>매달 내는 돈</h3><svg role="img"></svg><div class="tip"></div><p class="fineprint" id="cap-note" hidden>점은 중도상환한 달이에요. 금액이 커서 그래프 위쪽 끝에 표시했고, 정확한 금액은 점을 누르고 있거나 마우스를 올리면 보여요. 달별 내역에서도 볼 수 있어요.</p></div>
-      <button type="button" id="to-table" data-filled class="seed-action-button seed-action-button--variant_ghost seed-action-button--size_small seed-action-button--layout_withText seed-action-button--size_small-layout_withText">달별 내역에서 숫자로 보기</button>
-    </section>
-    <section class="block a-table" id="table" aria-labelledby="table-title">
-      <div class="table-empty" id="table-empty"><h2 class="block-title" id="table-empty-title">달별 내역</h2><p class="desc"></p></div>
-      <div class="seed-accordion__root" data-filled>
-        <div class="seed-accordion__item seed-accordion__item--variant_inline">
-          <h2 class="seed-accordion__header"><button type="button" id="table-toggle" class="seed-accordion__trigger seed-accordion__trigger--variant_inline seed-accordion__trigger--size_large" aria-expanded="false" aria-controls="table-panel">
-            <span class="seed-accordion__body"><span class="seed-accordion__title seed-accordion__title--size_large" id="table-title"></span></span>
-            <span class="seed-accordion__suffixIcon seed-accordion__suffixIcon--size_large"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-          </button></h2>
-          <div class="seed-accordion__content" id="table-panel" role="region" aria-labelledby="table-title" hidden>
-            <div data-segment="method"></div>
-            <div class="tbl-wrap" id="table-scroll" tabindex="0" role="region"></div>
-            <p class="fineprint">금액은 원 단위로 계산한 뒤 만 원 아래를 반올림해 보여 줘요. 그래서 화면의 숫자끼리 더하거나 빼면 1만 원쯤 어긋날 수 있어요. 변경이 있는 달은 회색으로 표시해요.</p>
-          </div>
-        </div>
+        </div></div></div>
       </div>
     </section>
+    <div class="foot" id="foot" hidden><p>답한 값은 이 브라우저에만 남고 어디로도 보내지 않아요.</p><button type="button" id="clear" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_medium seed-action-button--layout_withText seed-action-button--size_medium-layout_withText">답 모두 지우기</button></div>
   </main>
 </div>
-
-<div class="seed-snackbar-region" id="snackbar" role="status"></div>
-
-<dialog id="sheet" class="seed-bottom-sheet__positioner" aria-labelledby="sheet-title">
-  <div class="seed-bottom-sheet__backdrop" data-close></div>
-  <form class="seed-bottom-sheet__content seed-bottom-sheet__content--skipAnimation_false" data-state="open" novalidate>
-    <div class="seed-bottom-sheet__header seed-bottom-sheet__header--headerAlign_left"><h2 class="seed-bottom-sheet__title seed-bottom-sheet__title--headerAlign_left" id="sheet-title"></h2></div>
-    <div class="seed-bottom-sheet__body sheet-body">
-      <div data-segment="type"></div>
-      <div>
-        <div class="when"><div data-field="date"></div><div data-field="month"></div></div>
-        <div class="seed-field__footer"><span class="seed-field__errorMessage" id="when-error" role="alert"></span></div>
-        <p class="fineprint" id="when-desc"></p>
-      </div>
-      <div data-field="value"></div>
-      <div data-field="memo"></div>
-    </div>
-    <div class="seed-bottom-sheet__footer"><div class="btn-row">
-      <button type="button" id="remove" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">빼기</button>
-      <button id="submit" class="seed-action-button seed-action-button--variant_neutralSolid seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText"></button>
-    </div></div>
-    <button type="button" class="seed-bottom-sheet__closeButton" data-close aria-label="닫기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-  </form>
-</dialog>
+<div class="snackbar-region" id="snackbar" role="status"></div>
 
 <dialog id="debt-sheet" class="seed-bottom-sheet__positioner" aria-labelledby="debt-title">
-  <div class="seed-bottom-sheet__backdrop" data-close></div>
-  <form class="seed-bottom-sheet__content seed-bottom-sheet__content--skipAnimation_false" data-state="open" novalidate>
+  <div class="seed-bottom-sheet__backdrop" data-state="open"></div>
+  <form class="seed-bottom-sheet__content" data-state="open" novalidate>
     <div class="seed-bottom-sheet__header seed-bottom-sheet__header--headerAlign_left"><h2 class="seed-bottom-sheet__title seed-bottom-sheet__title--headerAlign_left" id="debt-title"></h2></div>
+    <button type="button" class="seed-bottom-sheet__closeButton" data-close aria-label="닫기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     <div class="seed-bottom-sheet__body sheet-body" id="debt-kinds">
-      <p class="desc">어떤 대출인가요? 고르면 그 대출에 필요한 값만 물어요.</p>
-      <div class="seed-select-box-group" role="radiogroup" aria-label="대출 종류"></div>
+      <p class="desc" id="kinds-desc">어떤 대출인가요? 고르면 그 대출에 필요한 값만 물어요.</p>
+      <div class="seed-select-box-group" role="radiogroup" aria-label="대출 종류" aria-describedby="kinds-desc"></div>
     </div>
-    <div class="seed-bottom-sheet__body sheet-body" id="debt-values"></div>
+    <div class="seed-bottom-sheet__body sheet-body" id="debt-values">
+      <div class="kind-row"><div><span class="seed-field-label__root seed-field-label__root--weight_medium">대출 종류</span><p class="kind-name" id="kind-name"></p><p class="desc" id="kind-desc"></p></div>
+        <button type="button" id="kind-change" aria-label="대출 종류 바꾸기" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_small seed-action-button--layout_withText seed-action-button--size_small-layout_withText">바꾸기</button></div>
+      <div id="debt-fields"></div>
+      <div class="seed-callout__root seed-callout__root--tone_warning" id="kind-warning"><div class="seed-callout__content"><span class="seed-callout__description seed-callout__description--tone_warning"></span></div></div>
+      <div class="seed-callout__root seed-callout__root--tone_neutral" id="debt-preview"><div class="seed-callout__content"><span class="seed-callout__description seed-callout__description--tone_neutral"></span></div></div>
+    </div>
     <div class="seed-bottom-sheet__footer" id="debt-footer"><div class="btn-row">
       <button type="button" id="debt-remove" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">빼기</button>
       <button id="debt-submit" class="seed-action-button seed-action-button--variant_neutralSolid seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText"></button>
     </div></div>
-    <button type="button" class="seed-bottom-sheet__closeButton" data-close aria-label="닫기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </form>
 </dialog>
 
-<dialog id="who-sheet" class="seed-bottom-sheet__positioner" aria-labelledby="who-title">
-  <div class="seed-bottom-sheet__backdrop" data-close></div>
-  <form class="seed-bottom-sheet__content seed-bottom-sheet__content--skipAnimation_false" data-state="open" novalidate>
-    <div class="seed-bottom-sheet__header seed-bottom-sheet__header--headerAlign_left"><h2 class="seed-bottom-sheet__title seed-bottom-sheet__title--headerAlign_left" id="who-title"></h2></div>
-    <div class="seed-bottom-sheet__body sheet-body">
-      <p class="desc" id="who-lead"></p>
-      <div data-field="who-name"></div>
-      <div data-field="who-pin"></div>
-      <div id="who-notice" role="status"></div>
-    </div>
-    <div class="seed-bottom-sheet__footer"><div class="btn-row">
-      <button type="button" id="who-change" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">숫자 바꾸기</button>
-      <button id="who-submit" class="seed-action-button seed-action-button--variant_neutralSolid seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText"></button>
-    </div></div>
-    <button type="button" class="seed-bottom-sheet__closeButton" data-close aria-label="닫기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-  </form>
-</dialog>
-
-<dialog id="confirm-dialog" class="seed-dialog__positioner" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
-  <div class="seed-dialog__backdrop" data-state="open" data-close></div>
+<dialog id="clear-dialog" class="seed-dialog__positioner" role="alertdialog" aria-labelledby="clear-title" aria-describedby="clear-desc">
+  <div class="seed-dialog__backdrop" data-state="open"></div>
   <div class="seed-dialog__content seed-dialog__content--size_medium" data-state="open">
-    <div class="seed-dialog__header"><h2 class="seed-dialog__title" id="confirm-title"></h2><p class="seed-dialog__description" id="confirm-desc"></p></div>
-    <div class="seed-dialog__footer"><div class="btn-row">
-      <button type="button" id="confirm-cancel" data-close class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">취소</button>
-      <button type="button" id="confirm-ok" class="seed-action-button seed-action-button--variant_neutralSolid seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText"></button>
-    </div></div>
-  </div>
-</dialog>
-
-<dialog id="reset-dialog" class="seed-dialog__positioner" role="alertdialog" aria-labelledby="reset-title" aria-describedby="reset-desc">
-  <div class="seed-dialog__backdrop" data-state="open" data-close></div>
-  <div class="seed-dialog__content seed-dialog__content--size_medium" data-state="open">
-    <div class="seed-dialog__header"><h2 class="seed-dialog__title" id="reset-title">처음 값으로 되돌릴까요?</h2><p class="seed-dialog__description" id="reset-desc"></p></div>
+    <div class="seed-dialog__header"><h2 class="seed-dialog__title" id="clear-title">답을 모두 지울까요?</h2><p class="seed-dialog__description" id="clear-desc"></p></div>
     <div class="seed-dialog__footer"><div class="btn-row">
       <button type="button" data-close class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">취소</button>
-      <button type="button" id="reset-confirm" class="seed-action-button seed-action-button--variant_neutralSolid seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">되돌리기</button>
+      <button type="button" id="clear-confirm" class="seed-action-button seed-action-button--variant_neutralSolid seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">모두 지우기</button>
     </div></div>
   </div>
 </dialog>
