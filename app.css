@@ -15,7 +15,7 @@ main { padding-block: var(--seed-dimension-x3) var(--seed-dimension-x16); }
 @media (min-width: 900px) { main { padding-top: var(--seed-dimension-x8); } .title { font-size: var(--seed-font-size-t13); line-height: var(--seed-line-height-t13); } }
 .intro { min-height: 40px; margin-bottom: var(--seed-dimension-x6); } /* 안내와 버튼이 높이를 나눠 써서, 바뀌어도 카드가 밀리지 않아요 */
 .lead, .q-note, .foot { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-neutral-muted); }
-.lead-callout { margin-bottom: var(--seed-dimension-x4); background: var(--seed-color-bg-layer-default); }
+#clear { --seed-color-bg-transparent: var(--seed-color-bg-layer-default); --seed-color-bg-transparent-pressed: var(--seed-color-bg-layer-default-pressed); } /* 회색 바탕에서 잘 보이게 흰색으로 채워요 */
 
 /* 결과가 화면 밖일 때 붙는 줄: 높이 0인 자리에 겹쳐 띄우고, 제목 위에는 줄 높이만큼 자리를 비워요 */
 .mini-wrap { position: sticky; top: 0; height: 0; z-index: 5; }

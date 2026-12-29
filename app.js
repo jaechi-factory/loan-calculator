@@ -650,17 +650,15 @@ function clearAll() {
   clearTimeout(speaking);
   $('#live').textContent = '';
   hideSnackbar();
-  start(false);
+  start();
   returnTo = () => $('[name="type"]');
   $('#clear-dialog').close();
   scrollTo(0, 0);
 }
-function start(revisited) {
+function start() {
   for (const field of Object.keys(QUESTIONS)) $('#' + field).value = answers[field];
   space = 0;
   render(document.body); // 움직임 없이
-  revisited &&= state.remaining !== null; // 계산한 결과가 있을 때만 '계산했어요'라고 해요
-  $('#revisit').hidden = !revisited;
   placeMini();
 }
 
@@ -708,7 +706,7 @@ setChoice('term', term);
 history.scrollRestoration = 'manual'; // 다시 들어올 때 시작할 자리는 아래에서 정해요
 const saved = load();
 if (saved) answers = saved;
-start(Boolean(saved));
+start();
 // 답하다 만 사람은 이어서 답할 카드에서 시작해요. 첫 카드면 맨 위 그대로예요. 자판이 올라오지 않게 초점은 주지 않아요
 const resume = state.turn ? placeOf(state.turn).closest('.card') : $(`#card-${answers.opened}`);
 if (saved && (state.turn || answers.opened < 3) && resume.id !== 'card-0') bringUp(resume);
