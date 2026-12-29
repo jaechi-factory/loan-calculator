@@ -97,16 +97,11 @@ main:not(:has(:is(input, button):focus-visible)) [data-turn] .seed-text-input__r
 .res .seed-callout__root--tone_neutral { background: var(--seed-color-bg-layer-default); }
 .bullets { margin: 0; padding-left: 1.25em; display: grid; gap: var(--seed-dimension-x1_5); font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); }
 .bullets li::marker { color: var(--seed-color-fg-neutral-muted); }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--seed-dimension-x3); }
-.two > * { min-width: 0; }
-.cell { display: grid; gap: 2px; align-content: start; }
-.cell .n { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-neutral-muted); font-variant-numeric: tabular-nums; }
-.cell .v { font-size: var(--seed-font-size-t6); line-height: var(--seed-line-height-t6); font-weight: var(--seed-font-weight-bold); font-variant-numeric: tabular-nums; }
 
 /* 최대 빌릴 수 있는 돈: 빌리는 곳마다 30년·40년 */
 .reasons { margin-top: var(--seed-dimension-x3); }
 .reasons .minus { color: var(--seed-color-fg-critical-contrast); font-weight: var(--seed-font-weight-bold); }
-.lenders { display: grid; gap: var(--seed-dimension-x3); }
+.lenders, .terms { display: grid; gap: var(--seed-dimension-x3); }
 .lender { padding: var(--seed-dimension-x4); border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-layer-default); }
 .lender-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: var(--seed-dimension-x2); padding-bottom: var(--seed-dimension-x3); border-bottom: 1px solid var(--seed-color-stroke-neutral-muted); font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-neutral-muted); }
 .lender h4 { margin: 0; font: inherit; }
@@ -127,27 +122,33 @@ main:not(:has(:is(input, button):focus-visible)) [data-turn] .seed-text-input__r
 
 /* 매달 내는 돈 */
 #pay-body > .note { margin: -8px 0 12px; }
-.pay-head { padding-bottom: var(--seed-dimension-x4); border-bottom: 1px solid var(--seed-color-stroke-neutral-muted); }
-.pay-head .cell { gap: 4px; }
-.pay-head .y { font-size: var(--seed-font-size-t5); line-height: var(--seed-line-height-t5); font-weight: var(--seed-font-weight-bold); }
-.verdict { display: flex; align-items: flex-start; gap: 6px; margin-top: 2px; font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); font-weight: var(--seed-font-weight-bold); }
+.verdict { display: flex; align-items: flex-start; gap: 6px; flex-basis: 100%; margin-top: var(--seed-dimension-x1); color: var(--seed-color-fg-neutral); font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); font-weight: var(--seed-font-weight-bold); }
 .verdict .ico { margin-top: 1px; color: var(--seed-color-fg-positive-contrast); }
 .verdict.no .ico { color: var(--seed-color-fg-critical-contrast); }
-.method { padding: var(--seed-dimension-x4) 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-muted); }
-.method:last-child { border-bottom: 0; padding-bottom: 0; }
-.method-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 var(--seed-dimension-x2); font-size: var(--seed-font-size-t5); line-height: var(--seed-line-height-t5); font-weight: var(--seed-font-weight-bold); }
-.method-title .sub { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); font-weight: var(--seed-font-weight-regular); color: var(--seed-color-fg-neutral-muted); }
+.pay-table { width: 100%; margin-top: var(--seed-dimension-x3); border-collapse: collapse; font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pay-table th, .pay-table td { padding: var(--seed-dimension-x1) 0; text-align: right; }
+.pay-table tr > :last-child { padding-left: var(--seed-dimension-x3); } /* 두 금액 사이 */
+.pay-table thead th { font-weight: var(--seed-font-weight-bold); }
+.pay-table tbody th { text-align: left; font-weight: var(--seed-font-weight-regular); color: var(--seed-color-fg-neutral-muted); }
+.pay-table .big td { font-size: var(--seed-font-size-t6); line-height: var(--seed-line-height-t6); font-weight: var(--seed-font-weight-bold); }
+.pay-table .swatch { display: inline-block; width: 14px; margin-right: 6px; vertical-align: middle; }
+.pay-name { display: none; }
 .swatch { width: 20px; height: 0; border-top: 3px solid; flex: none; }
 .sw-equalPrincipal { border-color: var(--seed-color-palette-carrot-700); }
 .sw-equalPayment { border-color: var(--seed-color-palette-blue-700); border-top-style: dashed; }
-/* 글자를 크게 키워 두 칸이 좁아지면 30년·40년을 위아래로 쌓고, 숨겨 둔 만기 이름을 보여요 */
 #max-cases, #pay-body, #debt-values { container-type: inline-size; }
-@container (min-width: 30rem) { .lenders { grid-template-columns: 1fr 1fr; } .lender-title { flex-direction: column; } } /* 넓으면 두 금융사를 나란히 */
+@container (min-width: 30rem) { .lenders { grid-template-columns: 1fr 1fr; } .lenders .lender-title { flex-direction: column; } } /* 넓으면 두 금융사를 나란히 */
+@container (max-width: 18.5rem) { .won { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* 좁으면 '원'은 화면 읽기에만 */
 @container (max-width: 15.9rem) {
   #debt-fields { grid-template-columns: 1fr; }
   .lender dd { font-size: var(--seed-font-size-t6); line-height: var(--seed-line-height-t6); } /* 금액이 카드 안에 한 줄로 */
-  .two { grid-template-columns: 1fr; }
-  .two .term { position: static; display: block; width: auto; height: auto; clip-path: none; font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); font-weight: var(--seed-font-weight-regular); color: var(--seed-color-fg-neutral-muted); }
+  /* 글자를 크게 키우면 표를 한 줄에 금액 하나씩 */
+  .pay-table :is(tbody, tr, tbody th) { display: block; }
+  .pay-table tbody tr + tr { margin-top: var(--seed-dimension-x2); }
+  .pay-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pay-table tbody td { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: var(--seed-dimension-x2); }
+  .pay-table tr > :last-child { padding-left: 0; }
+  .pay-table .pay-name { display: block; margin-right: auto; font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); font-weight: var(--seed-font-weight-regular); }
 }
 
 /* 연도별로 보기 */

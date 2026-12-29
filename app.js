@@ -273,20 +273,14 @@ function payHtml() {
   const verdict = ({ bank, nonbank }) => (nonbank
     ? `<p class="verdict">${YES}<span>${bank ? '1금융·2금융 모두' : '2금융에서만'} 빌릴 수 있어요</span></p>`
     : `<p class="verdict no">${NO}<span>1금융·2금융 모두 빌릴 수 없어요</span></p>`);
-  const both = (cell) => `<div class="two">${terms.map(cell).join('')}</div>`;
-  const heard = (years, method = '') => `<span class="sr term">${years}년 만기 </span>${method && `<span class="sr">${method} </span>`}`; // 금액만 들어도 어느 경우인지 알게
-  // 두 금액의 차이는 화면에 보이는 만 원 단위 금액끼리 빼요.
-  const shown = (amount) => Math.round(amount / 10000) * 10000;
-  const gap = ({ equalPayment, equalPrincipal }) => {
-    const less = shown(equalPayment.summary.interest) - shown(equalPrincipal.summary.interest);
-    return less === 0 ? '이자는 원리금균등과 같아요' : `원리금균등보다 이자가 ${money(Math.abs(less))} ${less > 0 ? '적어요' : '많아요'}`;
-  };
-  return `${allBlocked ? `<p class="note">${josa(money(principal), '을', '를')} 빌린다고 가정한 계산이에요.</p>` : ''}
-    <div class="pay-head">${both((one) => `<div class="cell"><span class="y">${one.years}년 만기</span>${verdict(one)}<span class="n">DSR ${one.dsr}</span></div>`)}</div>
-    <div class="method"><h4 class="method-title"><span class="swatch sw-equalPayment" aria-hidden="true"></span>원리금균등<span class="sub">매달 같은 돈</span></h4>
-      ${both(({ years, equalPayment: { summary: s } }) => `<div class="cell"><span class="v">${heard(years, '원리금균등')}매달 ${money(s.firstPayment)}</span><span class="n">총 이자 ${money(s.interest)}</span></div>`)}</div>
-    <div class="method"><h4 class="method-title"><span class="swatch sw-equalPrincipal" aria-hidden="true"></span>원금균등<span class="sub">처음에 많이 내고 점점 줄어요</span></h4>
-      ${both((one) => `<div class="cell"><span class="v">${heard(one.years, '원금균등')}첫 달 ${money(one.equalPrincipal.summary.firstPayment)}</span><span class="n">마지막 달 ${money(one.equalPrincipal.summary.lastPayment)}</span><span class="n">총 이자 ${money(one.equalPrincipal.summary.interest)}</span><span class="n">${gap(one)}</span></div>`)}</div>`;
+  const name = (method, text) => `<span class="swatch sw-${method}" aria-hidden="true"></span>${text}`;
+  const names = [name('equalPayment', '원리금균등'), name('equalPrincipal', '원금균등')];
+  // 좁은 화면에서는 '원'을, 글자를 아주 크게 키우면 칸 제목을 눈에만 숨기고 금액 앞의 이름을 보여요
+  const row = (title, key, { equalPayment, equalPrincipal }, big = '') => `<tr${big}><th scope="row">${title}</th>${[equalPayment, equalPrincipal].map(({ summary }, i) => `<td><span class="pay-name" aria-hidden="true">${names[i]}</span>${money(summary[key]).replace(/\u00a0?원$/, '<span class="won">$&</span>')}</td>`).join('')}</tr>`;
+  const card = (one) => `<div class="lender"><div class="lender-title"><h4 id="pay-${one.years}"><b>${one.years}년 만기</b></h4><span>DSR ${one.dsr}</span>${verdict(one)}</div>
+    <table class="pay-table" aria-labelledby="pay-${one.years}"><thead><tr><td></td>${names.map((text) => `<th scope="col">${text}</th>`).join('')}</tr></thead>
+    <tbody>${row('첫 달', 'firstPayment', one, ' class="big"')}${row('마지막 달', 'lastPayment', one, ' class="big"')}${row('총 이자', 'interest', one)}</tbody></table></div>`;
+  return `${allBlocked ? `<p class="note">${josa(money(principal), '을', '를')} 빌린다고 가정한 계산이에요.</p>` : ''}<div class="terms">${terms.map(card).join('')}</div>`;
 }
 
 /* ── 연도별로 보기 ── */
