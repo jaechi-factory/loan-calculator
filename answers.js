@@ -21,17 +21,16 @@ const MARKET = {
   78: { price: 203000, month: '2026년 2월' },
   84: { price: 216000, month: '2026년 4월' },
 };
-// 타입 → 시세와 그 70%(만 원 아래 버림), 원 단위. 직접 입력이면 null이에요.
+// 타입 → 시세와 그 70%(만 원 아래 버림), 원 단위
 export function marketOf(type) {
   const deal = MARKET[type];
-  return deal ? { type, ...deal, price: toWon(deal.price), limit: toWon(Math.floor((deal.price * 7) / 10)) } : null;
+  return { type, ...deal, price: toWon(deal.price), limit: toWon(Math.floor((deal.price * 7) / 10)) };
 }
-export const DIRECT = 'direct'; // 표에 없어서 분양가를 직접 넣는 사람의 타입
-export const listPrice = ({ type, floor }) => PRICES[type]?.[floor];
+export const listPrice = ({ type, floor }) => PRICES[type][floor];
 
 export const RATE = '4.5'; // 예상금리의 처음 값(%)
 // 답은 칸에 넣은 글자 그대로 기억해요. opened는 지금까지 열린 마지막 카드(0 집 정보, 1 소득, 2 기존 대출, 3 주택 담보 대출)예요.
-export const blankAnswers = () => ({ type: null, floor: null, price: '', deposit: '', income: '', spouse: null, spouseIncome: '', debt: null, debts: [], rate: RATE, loan: '', opened: 0 });
+export const blankAnswers = () => ({ type: '59A', floor: null, price: '', deposit: '', income: '', spouse: null, spouseIncome: '', debt: null, debts: [], rate: RATE, loan: '', opened: 0 });
 const TEXTS = ['price', 'deposit', 'income', 'spouseIncome', 'rate', 'loan'];
 
 // 받침에 맞는 조사: josa('한도', '을', '를') → '한도를'
@@ -110,11 +109,10 @@ export function evaluate(answers) {
   const couple = answers.spouse === 'yes';
   const debts = answers.debt === 'yes' ? answers.debts.filter(({ who }) => who === 'me' || couple) : [];
   const need = (field, message) => (has(field) ? {} : { [field]: fields[field].error ?? message });
-  // 카드마다 아직 답하지 않았거나 틀린 것과 그 안내. 타입과 층은 분양가를 채우려고 묻는 것이라, 분양가가 있으면 없어도 돼요.
+  // 카드마다 아직 답하지 않았거나 틀린 것과 그 안내. 층은 분양가를 채우려고 묻는 것이라, 분양가가 있으면 없어도 돼요.
   const missing = [
     {
-      ...(!fields.price.empty || answers.type === DIRECT || answers.floor ? need('price', '분양가를 넣어 주세요.')
-        : answers.type ? { floor: '층을 골라 주세요.' } : { type: '타입을 골라 주세요.' }),
+      ...(!fields.price.empty || answers.floor ? need('price', '분양가를 넣어 주세요.') : { floor: '층을 골라 주세요.' }),
       ...need('deposit', '낸 계약금을 넣어 주세요.'),
     },
     {
@@ -134,7 +132,7 @@ export function evaluate(answers) {
   const remaining = has('price') && has('deposit') ? fields.price.value - fields.deposit.value : null;
   const market = marketOf(answers.type);
   // 최대 빌릴 수 있는 돈의 천장: 앞으로 내야 할 돈과 시세의 70% 가운데 작은 금액
-  const ceiling = market && market.limit < remaining ? { name: '시세의 70%', amount: market.limit } : { name: '앞으로 내야 할 돈', amount: remaining };
+  const ceiling = market.limit < remaining ? { name: '시세의 70%', amount: market.limit } : { name: '앞으로 내야 할 돈', amount: remaining };
   const open = Object.assign({}, ...missing.slice(0, answers.opened + 1));
   const turn = Object.keys(open)[0] ?? (ready && income > 0 && !has('loan') ? 'loan' : null); // 지금 답할 차례인 질문 하나
   const state = { fields, missing: open, turn, remaining, market, ceiling, noIncome: ready && income === 0, max: null, loan: null };
@@ -183,7 +181,8 @@ const CARD_OF_QUESTION = [0, 0, 1, 1, 2, 3, 3]; // 구현 5판은 열린 질문(
 export function restore(text) {
   try {
     let saved = JSON.parse(text);
-    if (!('type' in saved)) saved = { ...saved, type: saved.price ? DIRECT : null, floor: null, opened: CARD_OF_QUESTION[saved.opened] }; // 5판의 답은 살려요
+    if (!('type' in saved)) saved = { ...saved, type: null, opened: CARD_OF_QUESTION[saved.opened] }; // 5판의 답은 살려요
+    if ([null, 'direct'].includes(saved.type)) saved = { ...saved, type: blankAnswers().type, floor: null, price: '' }; // 9판까지는 타입을 비워 두거나 분양가를 직접 넣을 수 있었어요
     const answers = blankAnswers();
     for (const field of TEXTS) {
       if (typeof saved[field] !== 'string') return null;
@@ -193,8 +192,8 @@ export function restore(text) {
       if (![null, 'no', 'yes'].includes(saved[field])) return null;
       answers[field] = saved[field];
     }
-    if (saved.type !== null && saved.type !== DIRECT && !Object.hasOwn(PRICES, saved.type)) return null;
-    if (saved.floor !== null && !Object.hasOwn(PRICES[saved.type] ?? {}, saved.floor)) return null;
+    if (!Object.hasOwn(PRICES, saved.type)) return null;
+    if (saved.floor !== null && !Object.hasOwn(PRICES[saved.type], saved.floor)) return null;
     Object.assign(answers, { type: saved.type, floor: saved.floor });
     answers.rate ||= RATE;
     answers.debts = saved.debts.map(({ who, type, texts }) => ({ who, type, texts: Object.fromEntries(debtFields(type).map((field) => [field, String(texts[field])])) }));

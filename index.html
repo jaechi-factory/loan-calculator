@@ -14,29 +14,21 @@
 </head>
 <body>
 <div class="sr" id="live" aria-live="polite"></div>
-<div class="app">
-  <header class="seed-app-bar__root seed-app-bar__root--theme_android">
-    <div class="seed-app-bar__background seed-app-bar__background--tone_layer"></div>
-    <div class="seed-app-bar-main__root seed-app-bar-main__root--theme_android seed-app-bar-main__root--tone_layer">
-      <h1 class="seed-app-bar-main__title seed-app-bar-main__title--layout_withSubtitle seed-app-bar-main__title--tone_layer">성동자이리버뷰 잔금대출 계산기</h1>
-      <span class="seed-app-bar-main__subtitle seed-app-bar-main__subtitle--layout_withSubtitle seed-app-bar-main__subtitle--tone_layer">입주자모집공고 2023년 12월 1일 기준</span>
-    </div>
-  </header>
   <!-- 결과가 화면 밖일 때 붙는 줄. 화면 읽기에는 #live로 알려서 여기서는 숨겨요. -->
   <div class="mini-wrap" aria-hidden="true"><div class="mini seed-page-banner__root seed-page-banner__root--tone_neutral-variant_weak" id="mini" hidden><div class="seed-page-banner__content" id="mini-text"></div></div></div>
   <div id="mini-space"></div>
   <main id="main">
-    <p class="lead" id="lead">차례로 답하면 최대 빌릴 수 있는 돈과 매달 내는 돈을 알려 드려요.</p>
+    <h1 class="title">성동자이리버뷰 잔금대출 계산기</h1>
     <div class="lead-callout seed-callout__root seed-callout__root--tone_neutral" id="revisit" hidden><div class="seed-callout__content"><span class="seed-callout__title seed-callout__title--tone_neutral">지난번에 답한 값으로 계산했어요.</span> <span class="seed-callout__description seed-callout__description--tone_neutral">답을 고치면 결과가 바로 바뀌어요.</span></div></div>
+    <!-- 처음에는 안내, 답을 넣으면 그 자리에 버튼 -->
+    <div class="intro"><p class="lead" id="lead">차례로 답하면 최대 빌릴 수 있는 돈과 매달 내는 돈을 알려 드려요.</p><button type="button" id="clear" hidden class="seed-action-button seed-action-button--variant_neutralOutline seed-action-button--size_medium seed-action-button--layout_withText seed-action-button--size_medium-layout_withText">처음부터 다시 입력하기</button></div>
 
     <!-- 새 카드가 아래로 쌓여요: 처음에는 집 정보만 보이고, 다음을 누르면 바로 아래 카드가 열려요. -->
     <section class="card" id="card-0" aria-labelledby="card-0-title"><h2 class="card-title" id="card-0-title"><span class="step">1</span> 집 정보</h2>
       <div class="q"><span class="q-title" id="type-label">타입</span>
         <div data-choice="type"></div>
-        <p class="q-note" id="type-note">공고에 없는 집(조합원 물건 등)은 직접 입력을 골라 주세요.</p>
-        <p class="q-error" id="type-error" hidden></p>
       </div>
-      <div class="q" id="floor-question" hidden><span class="q-title" id="floor-label">층</span>
+      <div class="q" id="floor-question"><span class="q-title" id="floor-label">층</span>
         <div data-choice="floor"></div>
         <p class="q-error" id="floor-error" hidden></p>
       </div>
@@ -92,7 +84,7 @@
               <li>공고일을 규정과 비교한 결과이고, 금융당국이나 은행의 공식 답변은 아니에요.</li>
             </ul></section>
             <section><h5>더 적게 나올 수 있는 경우</h5><ul class="bullets">
-              <li id="caveat"></li>
+              <li>은행이 보는 시세·감정가는 최근 실거래가와 다를 수 있고, 은행은 내부 기준도 봐요.</li>
               <li>기존 대출에 금리를 얹어 계산하기도 해요.</li>
               <li>2금융이나 단지와 협약하지 않은 은행에서 빌리면, 조건과 스트레스 DSR 적용을 그 금융사에 먼저 확인해 주세요.</li>
             </ul></section>
@@ -122,9 +114,8 @@
       </div>
     </div>
     </section>
-    <div class="foot" id="foot" hidden><p>답한 값은 이 브라우저에만 남고 어디로도 보내지 않아요.</p><button type="button" id="clear" class="seed-action-button seed-action-button--variant_neutralOutline seed-action-button--size_medium seed-action-button--layout_withText seed-action-button--size_medium-layout_withText">답 모두 지우기</button></div>
+    <p class="foot" id="foot" hidden>답한 값은 이 브라우저에만 남고 어디로도 보내지 않아요.</p>
   </main>
-</div>
 <div class="snackbar-region" id="snackbar" role="status"></div>
 
 <dialog id="debt-sheet" class="seed-bottom-sheet__positioner" aria-labelledby="debt-title">
@@ -153,7 +144,7 @@
 <dialog id="clear-dialog" class="seed-dialog__positioner" role="alertdialog" aria-labelledby="clear-title" aria-describedby="clear-desc">
   <div class="seed-dialog__backdrop" data-state="open"></div>
   <div class="seed-dialog__content seed-dialog__content--size_medium" data-state="open">
-    <div class="seed-dialog__header"><h2 class="seed-dialog__title" id="clear-title">답을 모두 지울까요?</h2><p class="seed-dialog__description" id="clear-desc"></p></div>
+    <div class="seed-dialog__header"><h2 class="seed-dialog__title" id="clear-title">처음부터 다시 입력할까요?</h2><p class="seed-dialog__description" id="clear-desc"></p></div>
     <div class="seed-dialog__footer"><div class="btn-row">
       <button type="button" data-close class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">취소</button>
       <button type="button" id="clear-confirm" class="seed-action-button seed-action-button--variant_neutralSolid seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">모두 지우기</button>
