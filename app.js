@@ -16,7 +16,7 @@ const QUESTIONS = {
   income: { label: '내 연소득', suffix: '만 원', tag: '세금 떼기 전' },
   spouseIncome: { label: '배우자 연소득', suffix: '만 원', tag: '세금 떼기 전' },
   rate: { label: '예상금리', suffix: '%' },
-  loan: { label: '이 중에서 얼마를 대출받을까요?', suffix: '만 원', hint: 'done' },
+  loan: { label: '이 중에서 얼마를 대출받을까요?', suffix: '만 원', hint: 'done', action: '<button type="button" id="loan-max" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">전액받기</button>' },
 };
 const RATE_DESC = `${RATE}%를 먼저 넣어 뒀어요. 안내받은 금리로 바꿔 보세요.`;
 const PRICE_DESC = '공고 분양가예요. 발코니 확장비와 옵션은 빠져 있어요.';
@@ -67,12 +67,13 @@ function setHtml(element, html) {
 const button = (text, size, attributes) =>
   `<button type="button" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_${size} seed-action-button--layout_withText seed-action-button--size_${size}-layout_withText" ${attributes}>${PLUS}${text}</button>`;
 
-const fieldHtml = (id, { label, suffix, tag, hint = 'next' }) => {
+const fieldHtml = (id, { label, suffix, tag, hint = 'next', action }) => {
   const look = (part) => `seed-text-input__${part} seed-text-input__${part}--variant_outline seed-text-input__${part}--variant_outline-size_large`;
   const mode = suffix === '%' || suffix === '년' ? 'decimal' : 'numeric';
+  const input = `<div class="${look('root')}"><input id="${id}" class="${look('value')}" type="text" inputmode="${mode}" enterkeyhint="${hint}" autocomplete="off"><span class="${look('suffixText')}">${suffix}</span></div>`;
   return `<div class="seed-field__root">
     <div class="seed-field__header"><label class="seed-field-label__root seed-field-label__root--weight_medium" for="${id}">${label}${tag ? ` <span class="seed-field-label__indicatorText">${tag}</span>` : ''}</label></div>
-    <div class="${look('root')}"><input id="${id}" class="${look('value')}" type="text" inputmode="${mode}" enterkeyhint="${hint}" autocomplete="off"><span class="${look('suffixText')}">${suffix}</span></div>
+    ${action ? `<div class="with-action">${input}${action}</div>` : input}
     <div class="seed-field__footer" id="${id}-desc" hidden><span></span><span class="seed-field__description more"></span></div></div>`;
 };
 // 칸 아래 글: 오류가 있으면 오류, 없으면 설명
@@ -170,6 +171,7 @@ function renderQuestions() {
     setHtml($('#debts-' + who), debtsHtml(who));
   }
   $('#loan-question').hidden = state.noIncome;
+  $('#loan-max').disabled = !state.max?.top.max;
   $('[data-turn]')?.removeAttribute('data-turn');
   if (state.turn) placeOf(state.turn).setAttribute('data-turn', '');
   $('#spouse-why').hidden = answers.spouse !== null; // 답한 뒤에는 쓸모가 끝난 안내예요
@@ -741,6 +743,14 @@ $('#rate').addEventListener('blur', ({ relatedTarget }) => {
   answers.rate = $('#rate').value = RATE;
   update(relatedTarget ?? document.body);
   speak('rate');
+});
+// 전액받기: 네 금액 중 가장 큰 금액을 손으로 넣은 것처럼 채워요. 초점은 버튼에 둬서 휴대폰 자판이 올라오지 않아요
+$('#loan-max').addEventListener('click', ({ currentTarget }) => {
+  const { max } = state.max.top;
+  answers.loan = $('#loan').value = (max / 10000).toLocaleString('ko-KR');
+  focusInPlace(currentTarget); // 사파리는 버튼을 눌러도 초점을 주지 않아요
+  update(currentTarget);
+  speak('loan', `${money(max)}을 채웠어요.`);
 });
 for (const next of document.querySelectorAll('[data-next]')) next.addEventListener('click', goNext);
 $('#debt-question').addEventListener('click', (event) => {

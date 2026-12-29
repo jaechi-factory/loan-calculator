@@ -56,6 +56,10 @@ main { padding-block: var(--seed-dimension-x3) var(--seed-dimension-x16); }
 main:not(:has(:is(input, button):focus-visible)) [data-turn] .seed-text-input__root:not([data-invalid], [data-focus])::after { border-color: var(--answer-color); }
 .card-title:focus { outline: none; } /* 누르는 곳이 아니라 읽기 시작할 자리예요 */
 .seed-text-input__suffixText { white-space: nowrap; }
+/* 칸 옆 버튼: 금액이 다 보일 자리가 모자라면 버튼이 칸 아래로 내려가 폭을 채워요 */
+.with-action { display: flex; flex-wrap: wrap; gap: var(--seed-dimension-x2); }
+.with-action > .seed-text-input__root { flex: 999 1 9rem; width: auto; min-width: 0; }
+.with-action > button { flex: 1 0 auto; }
 .q-error { margin-top: var(--seed-dimension-x2); font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-critical-contrast); }
 [data-choice] label { position: relative; }
 [data-choice] input { inset: 0; width: 100%; height: 100%; margin: 0; } /* 초점이 갈 때 고르기 칸 전체가 화면에 들어오게 */
