@@ -18,7 +18,7 @@ const round = (x) => Math.round(Number(x.toPrecision(15)));
 export const toWon = (man) => Number((man * 10000).toPrecision(15));
 export const roundMan = (amount) => Math.sign(amount) * Math.round(Math.abs(amount) / 10000) + 0; // + 0: -0을 0으로
 export const floorMan = (amount) => Math.floor(amount / 10000); // 가장 큰 대출 금액용
-// 69128 → '6억 9,128만 원'
+// 12345 → '1억 2,345만 원'
 export function readMan(man) {
   const abs = Math.abs(man);
   const parts = [[Math.floor(abs / 10000), '억'], [abs % 10000, '만']].filter(([n]) => n).map(([n, unit]) => n.toLocaleString('ko-KR') + unit);
@@ -87,7 +87,7 @@ function addMonths(startMonth, count) {
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
 }
 
-// 남은 빚을 남은 달 동안 똑같이 나눠 갚는 금액 (엑셀 PMT)
+// 남은 대출을 남은 달 동안 똑같이 나눠 갚는 금액 (엑셀 PMT)
 const levelPayment = (balance, monthlyRate, left) => (balance * monthlyRate) / -Math.expm1(-left * Math.log1p(monthlyRate));
 
 function schedule(loan, byMonth, method) {
@@ -309,10 +309,10 @@ const CASES = [['bank', 30], ['bank', 40], ['nonbank', 30], ['nonbank', 40]];
 
 /**
  * 네 경우마다 최대 빌릴 수 있는 돈과, principal을 빌릴 때의 DSR(원리금균등 기준).
- * income은 계산에 쓰는 연소득의 합(0보다 큼), remaining은 앞으로 내야 할 돈이에요. 어느 경우도 remaining을 넘지 않아요.
- * byIncome은 소득과 빚만으로 따진 한도, withoutDebts는 빚이 없을 때의 최대예요.
+ * income은 계산에 쓰는 연소득의 합(0보다 큼), ceiling은 이보다 더 빌리지 않는 금액이에요. 어느 경우도 ceiling을 넘지 않아요.
+ * byIncome은 소득과 기존 대출만으로 따진 한도, withoutDebts는 기존 대출이 없을 때의 최대예요.
  */
-export const calculateCases = ({ principal = 0, rate, income, debts, remaining }) =>
+export const calculateCases = ({ principal = 0, rate, income, debts, ceiling }) =>
   CASES.map(([sector, years]) => {
     const { equalPayment } = calculateLimit({ ...DEFAULTS, principal, rate, months: years * 12 }, { ownIncome: income, basis: 'individual', sector }, debts, ['equalPayment']).result;
     return {
@@ -321,12 +321,12 @@ export const calculateCases = ({ principal = 0, rate, income, debts, remaining }
       dsr: equalPayment.dsr,
       withinLimit: equalPayment.withinLimit,
       byIncome: equalPayment.maxPrincipal,
-      max: Math.min(equalPayment.maxPrincipal, remaining),
-      withoutDebts: Math.min(equalPayment.withoutDebts.maxPrincipal, remaining),
+      max: Math.min(equalPayment.maxPrincipal, ceiling),
+      withoutDebts: Math.min(equalPayment.withoutDebts.maxPrincipal, ceiling),
     };
   });
 
-// 달별 내역을 12달씩 묶어요: 그해에 낸 돈, 원금, 이자, 그해 말 남은 빚
+// 달별 내역을 12달씩 묶어요: 그해에 낸 돈, 원금, 이자, 그해 말 남은 대출
 export function byYear(rows) {
   const years = [];
   for (let i = 0; i < rows.length; i += 12) {

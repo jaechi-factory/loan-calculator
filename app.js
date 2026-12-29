@@ -1,6 +1,6 @@
 // 화면: 답을 받고 결과를 그려요. 답을 읽고 계산하는 일은 answers.js가 해요. 바뀐 곳만 바꿔서 초점과 커서가 그대로 남아요.
 import { byYear } from './calc.js';
-import { DEBT_FIELDS, blankAnswers, debtFields, debtYearly, evaluate, josa, money, range, readDebt, restore } from './answers.js';
+import { DEBT_FIELDS, DIRECT, PRICES, RATE, blankAnswers, debtFields, debtYearly, evaluate, josa, listPrice, money, range, readDebt, restore } from './answers.js';
 
 const $ = (selector) => document.querySelector(selector);
 const icon = (path, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
@@ -14,11 +14,13 @@ const QUESTIONS = {
   price: { label: '분양가는 얼마인가요?', suffix: '만 원' },
   deposit: { label: '계약금은 얼마 냈나요?', suffix: '만 원' },
   income: { label: '내 연소득은 얼마인가요?', suffix: '만 원', desc: '세금 떼기 전 금액이에요' },
-  spouseIncome: { label: '배우자 연소득은 얼마인가요?', suffix: '만 원', desc: '배우자 소득과 빚을 합쳐서 계산해요' },
+  spouseIncome: { label: '배우자 연소득은 얼마인가요?', suffix: '만 원', desc: '배우자 소득과 기존 대출을 합쳐서 계산해요' },
   rate: { label: '예상 금리는 몇 %인가요?', suffix: '%' },
   loan: { label: '최대 빌릴 수 있는 돈 가운데 얼마를 대출받을까요?', suffix: '만 원', hint: 'done' },
 };
-const RATE_DESC = '은행에서 안내받은 금리를 넣어 주세요. 아직 모르면 5를 넣어 먼저 계산해 보고, 금리를 알게 되면 바꿔 주세요.';
+const RATE_DESC = `처음에는 ${RATE}%로 계산해요. 은행에서 안내받은 금리가 있으면 바꿔 주세요.`;
+const PRICE_DESC = '입주자모집공고의 분양가예요. 발코니 확장비와 옵션은 들어 있지 않아요.';
+const CHOICES = ['type', 'floor', 'spouse', 'debt']; // 골라서 답하는 질문
 const KINDS = {
   creditBullet: { name: '신용대출 · 만기에 한 번에 갚음', desc: '이자만 내다가 만기에 원금을 한 번에 갚는 신용대출이에요.' },
   creditInstallment: { name: '신용대출 · 매달 나눠 갚음', desc: '매달 원금과 이자를 함께 갚는 신용대출이에요.' },
@@ -27,12 +29,13 @@ const KINDS = {
   monthly: { name: '매달 갚는 대출', desc: '자동차 할부·리스, 학자금대출, 나눠 갚는 다른 주택담보대출이에요.' },
   other: { name: '그 밖의 대출', desc: '카드론처럼 위에 없는 대출이에요.', warning: '만기에 한 번에 갚는 담보대출처럼 은행이 원금을 여러 해로 나눠 잡는 대출은, 실제로 낸 돈 말고 은행에 물어본 1년 금액을 넣어 주세요.' },
 };
-const WHO = { me: '내 빚', spouse: '배우자 빚' };
+const WHO = { me: '내 대출', spouse: '배우자 대출' };
 
 /* ── 상태 ── */
 const STORAGE_KEY = 'mortgage-calculator'; // 옛 판과 같은 이름이라, 옛 값은 새 답을 넣으면 덮여요
 let answers = blankAnswers();
 let state; // evaluate()의 결과
+let asked = false; // 다음을 눌렀는데 빠진 답이 있을 때만 빈칸을 알려요
 let term = 30; // 연도별로 보기의 만기
 let openYear = null;
 
@@ -95,16 +98,19 @@ function groupDigits(input) {
   input.setSelectionRange(caret, caret);
 }
 
-function mountSegment(name, labelId, options, onChange) {
-  const root = $(`[data-segment="${name}"]`);
-  root.className = 'seed-segmented-control__root';
-  root.dataset.ssr = '';
+// 하나 고르기. segment는 SEED SegmentedControl, box는 SEED SelectBox 모양이에요.
+const segment = (name, value, text) => `<label class="seed-segmented-control__item"><input class="sr" type="radio" name="${name}" value="${value}">${text}</label>`;
+const box = (name, value, text) => `<label class="seed-select-box__root"><input class="sr" type="radio" name="${name}" value="${value}"><span class="seed-select-box__label">${text}</span></label>`;
+function mountChoice(name, labelId, className, html, onChange) {
+  const root = $(`[data-choice="${name}"]`);
+  root.className = className;
+  root.dataset.ssr = ''; // SEED가 고른 칸의 바탕을 CSS만으로 그리게 해요
   root.setAttribute('role', 'radiogroup');
   root.setAttribute('aria-labelledby', labelId);
-  root.innerHTML = Object.entries(options).map(([value, text]) => `<label class="seed-segmented-control__item"><input class="sr" type="radio" name="${name}" value="${value}">${text}</label>`).join('');
+  setHtml(root, html);
   root.addEventListener('change', (event) => onChange(event.target.value, event.target));
 }
-function setSegment(name, value) {
+function setChoice(name, value) {
   for (const input of document.querySelectorAll(`[name="${name}"]`)) {
     input.checked = input.value === String(value);
     input.parentElement.toggleAttribute('data-checked', input.checked);
@@ -119,29 +125,51 @@ function setOpen(id, open) {
 
 /* ── 질문 ── */
 function renderQuestions() {
-  document.querySelectorAll('.q').forEach((question, index) => { question.hidden = index > state.opened; });
+  document.querySelectorAll('.card').forEach((card) => {
+    const index = Number(card.id.slice(-1));
+    card.hidden = index > answers.opened;
+    const next = card.querySelector('[data-next]');
+    if (next) next.hidden = index < answers.opened;
+  });
+  const missing = asked ? state.missing : {};
   for (const [field, { suffix, desc }] of Object.entries(QUESTIONS)) {
     const { error, value } = state.fields[field];
     let text = [value !== undefined && suffix === '만 원' && money(value), desc].filter(Boolean).join(' · ');
+    if (field === 'price' && value === listPrice(answers) * 10000) text += ` · ${PRICE_DESC}`;
     if (field === 'rate') text = RATE_DESC;
     if (field === 'loan' && value === undefined && state.remaining !== null) text = `앞으로 내야 할 돈 ${money(state.remaining)}에서 내 돈으로 낼 수 있는 만큼을 뺀 금액을 넣어 보세요.`;
-    describe(field, error, text);
+    describe(field, error ?? missing[field], text);
   }
-  setSegment('spouse', answers.spouse);
-  setSegment('debt', answers.debt);
+  const floors = Object.keys(PRICES[answers.type] ?? {});
+  $('#floor-question').hidden = !floors.length;
+  setHtml($('[data-choice="floor"]'), floors.map((floor) => box('floor', floor, floor)).join(''));
+  for (const name of CHOICES) {
+    setChoice(name, answers[name]);
+    showError(name, missing[name]);
+  }
+  showError('debts', missing.debts);
 
   const couple = answers.spouse === 'yes';
   const spouseDebts = answers.debts.filter(({ who }) => who === 'spouse').length;
   $('#spouse-income').hidden = !couple;
   $('#spouse-kept').hidden = answers.spouse !== 'no' || (answers.spouseIncome === '' && !spouseDebts);
-  $('#spouse-kept').textContent = `넣어 둔 배우자 연소득${spouseDebts ? `과 배우자 빚 ${spouseDebts}건` : ''}은 지우지 않고 계산에서만 뺐어요.`;
+  $('#spouse-kept').textContent = `넣어 둔 배우자 연소득${spouseDebts ? `과 배우자 대출 ${spouseDebts}건` : ''}은 지우지 않고 계산에서만 뺐어요.`;
 
   for (const who of ['me', 'spouse']) {
     $('#debts-' + who).hidden = answers.debt !== 'yes' || (who === 'spouse' && !couple);
     setHtml($('#debts-' + who), debtsHtml(who));
   }
-  $('#debt-waiting').hidden = answers.debt !== 'yes' || state.opened > 4;
+  $('#loan-question').hidden = state.noIncome;
   $('#foot').hidden = JSON.stringify(answers) === JSON.stringify(blankAnswers());
+}
+
+// 고르는 질문 아래 오류
+function showError(name, message = '') {
+  $(`#${name}-error`).hidden = !message;
+  $(`#${name}-error`).textContent = message;
+  const group = $(`[data-choice="${name}"]`);
+  if (message) group?.setAttribute('aria-describedby', `${name}-error`);
+  else group?.removeAttribute('aria-describedby');
 }
 
 function debtDetail(debt) {
@@ -193,13 +221,13 @@ function summary() {
   return [`${amount} 빌리면`, `첫 달에 ${range(first)}을 내요.${blocked}`];
 }
 function maxHtml() {
-  const { cases, less } = state.max;
+  const { ceiling, max: { cases, less } } = state;
   const capped = cases.filter(({ byIncome, max }) => byIncome > max);
-  const cell = ({ years, byIncome, max }) => `<div class="cell"><span class="k">${years}년 만기</span><span class="v">${money(max)}</span>${byIncome > max ? '<span class="n">앞으로 내야 할 돈까지예요</span>' : ''}</div>`;
+  const cell = ({ years, byIncome, max }) => `<div class="cell"><span class="k">${years}년 만기</span><span class="v">${money(max)}</span>${byIncome > max ? `<span class="n">${ceiling.name}까지예요</span>` : ''}</div>`;
   const lender = (sector, name, limit) => `<div class="lender"><div class="lender-title"><b>${name}</b><span>DSR ${limit}%까지</span></div><div class="two">${cases.filter((one) => one.sector === sector).map(cell).join('')}</div></div>`;
-  return `${less.length ? `<p class="debt-line">갚고 있는 빚 때문에 최대 빌릴 수 있는 돈이 <b>${range(less)}</b> 줄었어요.</p>` : ''}
+  return `${less.length ? `<p class="debt-line">갚고 있는 대출 때문에 최대 빌릴 수 있는 돈이 <b>${range(less)}</b> 줄었어요.</p>` : ''}
     ${lender('bank', '1금융(은행)', 40)}${lender('nonbank', '2금융(저축은행·보험사 등)', 50)}
-    ${capped.length ? `<p class="note">${josa(capped.map(({ name }) => name).join(', '), '은', '는')} 소득으로는 ${capped.length === 1 ? `${money(capped[0].byIncome)}까지 되지만` : '더 빌릴 수 있지만'}, 앞으로 내야 할 돈 ${money(state.remaining)}까지만 빌려요.</p>` : ''}`;
+    ${capped.length ? `<p class="note">${josa(capped.map(({ name }) => name).join(', '), '은', '는')} 소득으로는 ${capped.length === 1 ? `${money(capped[0].byIncome)}까지 되지만` : '더 빌릴 수 있지만'}, ${ceiling.name} ${money(ceiling.amount)}까지만 빌려요.</p>` : ''}`;
 }
 function ownHtml() {
   const { max: { top }, loan } = state;
@@ -221,9 +249,9 @@ function payHtml() {
   };
   return `${allBlocked ? `<p class="note">${josa(money(principal), '을', '를')} 빌린다고 가정한 계산이에요.</p>` : ''}
     <div class="pay-head">${both((one) => `<div class="cell"><span class="y">${one.years}년 만기</span><span class="n">DSR ${one.dsr}</span>${verdict(one)}</div>`)}</div>
-    <div class="method"><h3 class="method-title"><span class="swatch sw-equalPayment" aria-hidden="true"></span>원리금균등</h3><p class="note">매달 같은 돈을 내요.</p>
+    <div class="method"><h4 class="method-title"><span class="swatch sw-equalPayment" aria-hidden="true"></span>원리금균등</h4><p class="note">매달 같은 돈을 내요.</p>
       ${both(({ years, equalPayment: { summary: s } }) => `<div class="cell"><span class="v">${heard(years, '원리금균등')}매달 ${money(s.firstPayment)}</span><span class="n">총 이자 ${money(s.interest)}</span></div>`)}</div>
-    <div class="method"><h3 class="method-title"><span class="swatch sw-equalPrincipal" aria-hidden="true"></span>원금균등</h3><p class="note">매달 같은 원금을 갚아서 처음에 많이 내고 점점 줄어요.</p>
+    <div class="method"><h4 class="method-title"><span class="swatch sw-equalPrincipal" aria-hidden="true"></span>원금균등</h4><p class="note">매달 같은 원금을 갚아서 처음에 많이 내고 점점 줄어요.</p>
       ${both(({ years, equalPrincipal: { summary: s } }) => `<div class="cell"><span class="v">${heard(years, '원금균등')}첫 달 ${money(s.firstPayment)}</span><span class="n">마지막 달 ${money(s.lastPayment)}</span><span class="n">총 이자 ${money(s.interest)}</span></div>`)}</div>
     <div class="diff"><p class="note">총 이자 차이</p>${both(gap)}</div>`;
 }
@@ -296,25 +324,31 @@ function placeMini() {
 }
 
 /* ── 다시 계산하기 ── */
-// anchor는 지금 쓰는 칸이에요. 위쪽이 늘거나 줄고 아래쪽 결과가 사라져도 화면에서 같은 자리에 있게 해요.
+// anchor는 지금 쓰는 칸이에요. 위에 있는 결과가 늘거나 줄어도 화면에서 같은 자리에 있게 해요.
 function update(anchor = document.activeElement) {
   const main = $('#main');
   const before = anchor.getBoundingClientRect();
-  main.style.minHeight = `${main.offsetHeight}px`;
+  main.style.minHeight = `${main.offsetHeight + 9999}px`; // 스크롤로 되돌릴 자리를 잠깐 넉넉히 둬요
+  const top = $(`#card-${answers.opened}`);
+  top.style.minHeight = '';
   state = evaluate(answers);
-  answers.opened = state.opened;
   renderQuestions();
   renderResults();
   fitSpace();
   const after = anchor.getBoundingClientRect();
-  if (after.height) scrollBy(0, after.top - before.top);
+  if (after.height) {
+    scrollBy(0, after.top - before.top);
+    // 맨 위 가까이라 스크롤로 다 못 되돌리면, 줄어든 만큼 맨 위 카드에 빈자리를 남겨요
+    const gap = before.top - anchor.getBoundingClientRect().top;
+    if (gap > 0 && !top.contains(anchor)) top.style.minHeight = `${top.offsetHeight + gap}px`;
+  }
   main.style.minHeight = `${innerHeight - main.getBoundingClientRect().top}px`;
   placeMini();
   save();
 }
 // 입력이 멈춘 뒤 바뀐 결과(틀렸으면 고칠 것)를 한 줄로 읽어 줘요.
 let speaking;
-function speak(field) {
+function speak(field, filled = '') {
   clearTimeout(speaking);
   speaking = setTimeout(() => {
     const { fields, remaining, max } = state;
@@ -322,8 +356,24 @@ function speak(field) {
     if (fields[field]?.error) text = fields[field].error;
     else if (field === 'price' || field === 'deposit') text = remaining === null ? '' : `앞으로 내야 할 돈 ${money(remaining)}`;
     else if (max) text = summary().join(' ');
-    $('#live').textContent = text;
+    $('#live').textContent = `${filled} ${text}`.trim();
   }, 700);
+}
+
+/* ── 다음 카드 ── */
+function goNext() {
+  const [first] = Object.keys(state.missing);
+  asked = Boolean(first);
+  if (first) {
+    update();
+    return $(first === 'debts' ? '[data-add]' : `[name="${first}"], #${first}`).focus();
+  }
+  answers.opened++;
+  update(document.body);
+  const card = $(`#card-${answers.opened}`);
+  card.querySelector('input').focus({ preventScroll: true });
+  card.scrollIntoView();
+  placeMini();
 }
 
 /* ── 창 ── */
@@ -334,8 +384,8 @@ function openDialog(selector) {
   $(selector).showModal();
 }
 
-/* ── 빚 넣기·고치기 시트 ── */
-let draft; // { who, type, texts, index } index는 고치는 빚의 자리, 새로 넣을 때는 null
+/* ── 대출 넣기·고치기 시트 ── */
+let draft; // { who, type, texts, index } index는 고치는 대출의 자리, 새로 넣을 때는 null
 const draftFields = () => debtFields(draft.type);
 
 function openDebt(who, index, opener) {
@@ -446,14 +496,15 @@ function clearAll() {
   answers = blankAnswers();
   term = 30;
   openYear = null;
-  setSegment('term', term);
+  asked = false;
+  setChoice('term', term);
   setOpen('basis', false);
   setOpen('years', false);
   clearTimeout(speaking);
   $('#live').textContent = '';
   hideSnackbar();
   start(false);
-  returnTo = () => $('#price');
+  returnTo = () => $('[name="type"]');
   $('#clear-dialog').close();
   scrollTo(0, 0);
 }
@@ -472,29 +523,45 @@ for (const [field, question] of Object.entries(QUESTIONS)) $(`[data-field="${fie
 $('#debt-kinds [role="radiogroup"]').innerHTML = Object.entries(KINDS).map(([kind, { name, desc }]) => `<button type="button" class="seed-select-box__root" role="radio" aria-checked="false" data-kind="${kind}">
   <span class="seed-select-box__trigger seed-select-box__trigger--layout_horizontal"><span class="seed-select-box__content seed-select-box__content--layout_horizontal"><span class="seed-select-box__body"><span class="seed-select-box__label">${name}</span><span class="seed-select-box__description">${desc}</span></span></span>
   <span class="seed-radiomark__root seed-radiomark__root--size_medium seed-radiomark__root--tone_neutral"><span class="seed-radiomark__icon seed-radiomark__icon--size_medium seed-radiomark__icon--tone_neutral"></span></span></span></button>`).join('');
-const NO_YES = { no: '없어요', yes: '있어요' };
-mountSegment('spouse', 'spouse-label', NO_YES, (value, input) => { answers.spouse = value; update(input); speak(); });
-mountSegment('debt', 'debt-label', NO_YES, (value, input) => {
+const SEGMENT = 'seed-segmented-control__root';
+const noYes = (name) => segment(name, 'no', '없어요') + segment(name, 'yes', '있어요');
+// 타입이나 층을 고르면 공고의 분양가를 채워요. 새 타입에 없는 층이면 층을 다시 골라요.
+function choosePrice(input, changes) {
+  const listed = listPrice(answers);
+  Object.assign(answers, changes);
+  if (!PRICES[answers.type]?.[answers.floor]) answers.floor = null;
+  const price = listPrice(answers);
+  // 직접 입력으로 바꿀 때 손수 고친 금액은 남겨요
+  if (answers.type !== DIRECT || answers.price.replaceAll(',', '') === String(listed)) $('#price').value = price ?? '';
+  groupDigits($('#price'));
+  answers.price = $('#price').value;
+  update(input);
+  speak('price', price && `분양가 ${money(price * 10000)}을 채웠어요.`);
+}
+mountChoice('type', 'type-label', 'boxes', [...Object.keys(PRICES).sort(), DIRECT].map((type) => box('type', type, type === DIRECT ? '직접 입력' : type)).join(''), (type, input) => choosePrice(input, { type }));
+mountChoice('floor', 'floor-label', 'boxes', '', (floor, input) => choosePrice(input, { floor }));
+mountChoice('spouse', 'spouse-label', SEGMENT, noYes('spouse'), (value, input) => { answers.spouse = value; update(input); speak(); });
+mountChoice('debt', 'debt-label', SEGMENT, noYes('debt'), (value, input) => {
   answers.debt = value;
   update(input);
   speak();
   if (value === 'yes' && !answers.debts.some(({ who }) => who === 'me' || answers.spouse === 'yes')) openDebt('me', null, input);
 });
-mountSegment('term', 'years', { 30: '30년 만기', 40: '40년 만기' }, (value) => {
+mountChoice('term', 'years', SEGMENT, segment('term', 30, '30년 만기') + segment('term', 40, '40년 만기'), (value) => {
   term = Number(value);
   openYear = null;
-  setSegment('term', term);
+  setChoice('term', term);
   renderYears();
 });
-setSegment('term', term);
+setChoice('term', term);
 
 const saved = load();
 if (saved) answers = saved;
 start(Boolean(saved));
 
-// Enter(휴대폰 자판의 '다음')를 누르면 다음 칸이나 다음 고르기로 가요.
+// Enter(휴대폰 자판의 '다음')를 누르면 같은 카드의 다음 칸이나 다음 고르기로 가요.
 function nextInput(input) {
-  const inputs = [...document.querySelectorAll('.q input')].filter((one) => one.checkVisibility() && one.name !== 'term')
+  const inputs = [...input.closest('.card').querySelectorAll('input')].filter((one) => one.checkVisibility() && one.name !== 'term')
     .filter((one, _, all) => one.type === 'text' || one === (all.find((other) => other.name === one.name && other.checked) ?? all.find((other) => other.name === one.name)));
   return inputs[inputs.indexOf(input) + 1];
 }
@@ -515,10 +582,20 @@ for (const [field, { suffix }] of Object.entries(QUESTIONS)) {
       return;
     }
     const next = nextInput(input);
+    const button = input.closest('.card').querySelector('[data-next]:not([hidden])');
     if (next) next.focus();
+    else if (button) button.click(); // 마지막 칸이면 다음 카드로
     else input.blur();
   });
 }
+// 금리를 비운 채로 벗어나면 처음 값으로 돌아가요. 결과가 다시 나타나도 새로 누른 칸은 제자리에 있어요.
+$('#rate').addEventListener('blur', ({ relatedTarget }) => {
+  if ($('#rate').value.trim()) return;
+  answers.rate = $('#rate').value = RATE;
+  update(relatedTarget ?? document.body);
+  speak('rate');
+});
+for (const next of document.querySelectorAll('[data-next]')) next.addEventListener('click', goNext);
 $('#debt-question').addEventListener('click', (event) => {
   const target = event.target.closest('button');
   if (target?.dataset.add) openDebt(target.dataset.add, null, target);
@@ -557,7 +634,7 @@ $('#debt-sheet form').addEventListener('submit', submitDebt);
 $('#debt-remove').addEventListener('click', removeDebt);
 
 $('#clear').addEventListener('click', () => {
-  $('#clear-desc').textContent = `넣은 답${answers.debts.length ? `과 빚 ${answers.debts.length}건` : ''}이 이 브라우저에서 지워지고, 분양가 질문부터 다시 시작해요.`;
+  $('#clear-desc').textContent = `넣은 답${answers.debts.length ? `과 대출 ${answers.debts.length}건` : ''}이 이 브라우저에서 지워지고, 집 정보부터 다시 시작해요.`;
   returnTo = () => $('#clear');
   openDialog('#clear-dialog');
 });

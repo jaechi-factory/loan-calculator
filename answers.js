@@ -1,8 +1,23 @@
-// 일곱 질문의 답을 읽고 검사하고, 답이 다 모이면 calc.js로 결과를 계산하는 부분. 화면은 app.js예요.
+// 네 카드의 답을 읽고 검사하고, 답이 다 모이면 calc.js로 결과를 계산하는 부분. 화면은 app.js예요.
 import { DEBT_RULES, DEFAULTS, annualDebt, calculate, calculateCases, dsrText, readMan, roundMan, toWon } from './calc.js';
 
-// 답은 칸에 넣은 글자 그대로 기억해요. opened는 지금까지 열린 마지막 질문(0~6)이에요.
-export const blankAnswers = () => ({ price: '', deposit: '', income: '', spouse: null, spouseIncome: '', debt: null, debts: [], rate: '', loan: '', opened: 0 });
+// 입주자모집공고(2023년 12월 1일)의 타입·층 구간별 분양가(만 원). 발코니 확장비와 옵션은 들어 있지 않아요.
+const FLOORS = ['2층', '3~4층', '5~10층', '11~20층', '21~30층', '31~35층'];
+const row = (prices, floors = FLOORS) => Object.fromEntries(prices.map((price, i) => [floors[i], price]));
+export const PRICES = {
+  '59A': row([93390, 97410, 99420, 100430, 101930, 103440]),
+  '59B': row([94280, 98340, 100360, 101380, 102900, 104420]),
+  '59C': row([94160, 98210, 100240, 101250, 102770, 104290]),
+  73: row([108390, 114190, 116540, 117720, 118300, 120050], [...FLOORS.slice(0, 5), '31~32층']),
+  78: row([116120, 122320, 124850, 126110, 126730], [...FLOORS.slice(0, 4), '21~29층']),
+  84: row([127710]),
+};
+export const DIRECT = 'direct'; // 표에 없어서 분양가를 직접 넣는 사람의 타입
+export const listPrice = ({ type, floor }) => PRICES[type]?.[floor];
+
+export const RATE = '4.5'; // 예상 금리의 처음 값(%)
+// 답은 칸에 넣은 글자 그대로 기억해요. opened는 지금까지 열린 마지막 카드(0 집 정보, 1 소득, 2 기존 대출, 3 받을 대출)예요.
+export const blankAnswers = () => ({ type: null, floor: null, price: '', deposit: '', income: '', spouse: null, spouseIncome: '', debt: null, debts: [], rate: RATE, loan: '', opened: 0 });
 const TEXTS = ['price', 'deposit', 'income', 'spouseIncome', 'rate', 'loan'];
 
 // 받침에 맞는 조사: josa('한도', '을', '를') → '한도를'
@@ -10,7 +25,7 @@ export function josa(word, withFinal, without) {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
   return word + (code >= 0 && code % 28 ? withFinal : without);
 }
-// 원 단위 금액 → '8억 167만 원'. 금액 안에서는 줄이 바뀌지 않아요.
+// 원 단위 금액 → '1억 2,345만 원'. 금액 안에서는 줄이 바뀌지 않아요.
 export const money = (amount) => readMan(roundMan(amount)).replaceAll(' ', '\u00a0');
 
 /* ── 칸 읽기: 빈칸이면 { empty }, 틀리면 { error }, 맞으면 { value } ── */
@@ -39,7 +54,7 @@ function readMonths(text) {
   return /^\d{1,9}$/.test(text.trim()) ? { value: Number(text) } : { error: '숫자만 넣어 주세요. 30개월이면 30이에요.' };
 }
 
-/* ── 빚 ── */
+/* ── 기존 대출 ── */
 // 넣는 값의 이름은 calc.js의 DEBT_RULES와 같아요.
 export const DEBT_FIELDS = {
   balance: { label: '남은 금액', suffix: '만 원', read: (text) => readMoney(text, '5,000만 원이면 5000이에요.') },
@@ -52,7 +67,7 @@ export const DEBT_FIELDS = {
   annualPayment: { label: '1년에 갚는 원금과 이자', suffix: '만 원', read: (text) => readMoney(text, '600만 원이면 600이에요.') },
 };
 export const debtFields = (type) => Object.keys(DEBT_RULES[type]);
-// 빚 한 건 { who, type, texts } → calc.js에 넣는 모양. 빈칸이나 틀린 값이 있으면 null이에요.
+// 대출 한 건 { who, type, texts } → calc.js에 넣는 모양. 빈칸이나 틀린 값이 있으면 null이에요.
 export function readDebt({ type, texts }) {
   const read = debtFields(type).map((field) => [field, DEBT_FIELDS[field].read(texts[field] ?? '').value]);
   return read.some(([, value]) => value === undefined) ? null : { type, ...Object.fromEntries(read) };
@@ -63,7 +78,7 @@ export const debtYearly = (debt) => annualDebt(readDebt(debt));
 const LENDERS = { bank: '1금융', nonbank: '2금융' };
 const nameOf = ({ sector, years }) => `${LENDERS[sector]} ${years}년`;
 
-// 답 → 칸마다 읽은 값(fields), 열린 질문(opened), 보여 줄 수 있는 결과. 필요한 답이 하나라도 없거나 틀리면 그 결과는 null이에요.
+// 답 → 칸마다 읽은 값(fields), 열린 카드에서 더 답할 것(missing), 보여 줄 수 있는 결과. 필요한 답이 하나라도 없거나 틀리면 그 결과는 null이에요.
 export function evaluate(answers) {
   const fields = {
     price: readMoney(answers.price, '10억 원이면 100000이에요.'),
@@ -80,31 +95,42 @@ export function evaluate(answers) {
   const has = (field) => fields[field].value !== undefined;
   const couple = answers.spouse === 'yes';
   const debts = answers.debt === 'yes' ? answers.debts.filter(({ who }) => who === 'me' || couple) : [];
-  const answered = [
-    has('price'),
-    has('price') && has('deposit'),
-    has('income'),
-    answers.spouse === 'no' || (couple && has('spouseIncome')),
-    answers.debt === 'no' || (answers.debt === 'yes' && (debts.length > 0 || answers.opened > 4)), // 지나온 뒤 빚을 모두 빼면 빚 없음으로 계산
-    has('rate'),
+  const need = (field, message) => (has(field) ? {} : { [field]: fields[field].error ?? message });
+  // 카드마다 아직 답하지 않았거나 틀린 것과 그 안내. 타입과 층은 분양가를 채우려고 묻는 것이라, 분양가가 있으면 없어도 돼요.
+  const missing = [
+    {
+      ...(!fields.price.empty || answers.type === DIRECT || answers.floor ? need('price', '분양가를 넣어 주세요.')
+        : answers.type ? { floor: '층을 골라 주세요.' } : { type: '타입을 골라 주세요.' }),
+      ...need('deposit', '낸 계약금을 넣어 주세요.'),
+    },
+    {
+      ...need('income', '내 연소득을 넣어 주세요. 소득이 없으면 0을 넣어 주세요.'),
+      ...(answers.spouse === null && { spouse: '배우자가 있는지 골라 주세요.' }),
+      ...(couple && need('spouseIncome', '배우자 연소득을 넣어 주세요. 소득이 없으면 0을 넣어 주세요.')),
+    },
+    {
+      ...(answers.debt === null && { debt: '갚고 있는 대출이 있는지 골라 주세요.' }),
+      // 이 카드를 지나온 뒤 대출을 모두 빼면 대출이 없는 것으로 계산해요
+      ...(answers.debt === 'yes' && !debts.length && answers.opened < 3 && { debts: '갚고 있는 대출을 넣어 주세요. 없으면 없어요를 골라 주세요.' }),
+    },
+    need('rate'),
   ];
-  const ready = answered.every(Boolean);
+  const ready = answers.opened === 3 && missing.every((card) => !Object.keys(card).length);
   const income = (fields.income.value ?? 0) + (couple ? fields.spouseIncome.value ?? 0 : 0);
-  const next = answered.indexOf(false);
-  // 한 번 열린 질문은 앞 답을 지워도 닫지 않아요. 연소득이 0원이면 대출받을 돈은 아직 묻지 않아요.
-  const opened = Math.max(answers.opened, next < 0 ? (income > 0 ? 6 : 5) : next);
-  const remaining = answered[1] ? fields.price.value - fields.deposit.value : null;
-  const state = { fields, opened, remaining, noIncome: ready && income === 0, max: null, loan: null };
+  const remaining = has('price') && has('deposit') ? fields.price.value - fields.deposit.value : null;
+  // 최대 빌릴 수 있는 돈의 천장. 분양가로 바꾸려면 이 줄만 { name: '분양가', amount: fields.price.value }로 바꿔요.
+  const ceiling = { name: '앞으로 내야 할 돈', amount: remaining };
+  const state = { fields, missing: Object.assign({}, ...missing.slice(0, answers.opened + 1)), remaining, ceiling, noIncome: ready && income === 0, max: null, loan: null };
   if (!ready || income === 0) return state;
 
   const rate = fields.rate.value;
   const principal = fields.loan.value;
-  const cases = calculateCases({ principal, rate, income, debts: debts.map(readDebt), remaining }).map((one) => ({ ...one, name: nameOf(one) }));
+  const cases = calculateCases({ principal, rate, income, debts: debts.map(readDebt), ceiling: ceiling.amount }).map((one) => ({ ...one, name: nameOf(one) }));
   state.max = {
     cases,
     range: range(cases.map(({ max }) => max)),
     top: cases.reduce((best, one) => (one.max > best.max ? one : best)),
-    // 빚 때문에 줄어든 돈
+    // 기존 대출 때문에 줄어든 돈
     less: cases.map(({ withoutDebts, max }) => withoutDebts - max).filter((gap) => gap > 0),
   };
   if (principal === undefined) return state;
@@ -135,10 +161,12 @@ export function range(amounts) {
 }
 
 /* ── 브라우저 기억 ── */
-// 깨졌거나, 모양이 다르거나(옛 판이 남긴 값), 틀린 빚이 있으면 null이에요. 칸의 글자는 화면이 다시 검사해요.
+const CARD_OF_QUESTION = [0, 0, 1, 1, 2, 3, 3]; // 구현 5판은 열린 질문(0~6)을 남겼어요
+// 깨졌거나, 모양이 다르거나(4판까지 남긴 값), 틀린 대출이 있으면 null이에요. 칸의 글자는 화면이 다시 검사해요.
 export function restore(text) {
   try {
-    const saved = JSON.parse(text);
+    let saved = JSON.parse(text);
+    if (!('type' in saved)) saved = { ...saved, type: saved.price ? DIRECT : null, floor: null, opened: CARD_OF_QUESTION[saved.opened] }; // 5판의 답은 살려요
     const answers = blankAnswers();
     for (const field of TEXTS) {
       if (typeof saved[field] !== 'string') return null;
@@ -148,9 +176,13 @@ export function restore(text) {
       if (![null, 'no', 'yes'].includes(saved[field])) return null;
       answers[field] = saved[field];
     }
+    if (saved.type !== null && saved.type !== DIRECT && !Object.hasOwn(PRICES, saved.type)) return null;
+    if (saved.floor !== null && !Object.hasOwn(PRICES[saved.type] ?? {}, saved.floor)) return null;
+    Object.assign(answers, { type: saved.type, floor: saved.floor });
+    answers.rate ||= RATE;
     answers.debts = saved.debts.map(({ who, type, texts }) => ({ who, type, texts: Object.fromEntries(debtFields(type).map((field) => [field, String(texts[field])])) }));
     if (!answers.debts.every((debt) => Object.hasOwn(DEBT_RULES, debt.type) && ['me', 'spouse'].includes(debt.who) && readDebt(debt))) return null;
-    if (!Number.isInteger(saved.opened) || saved.opened < 0 || saved.opened > 6) return null;
+    if (!Number.isInteger(saved.opened) || saved.opened < 0 || saved.opened > 3) return null;
     answers.opened = saved.opened;
     return answers;
   } catch {
