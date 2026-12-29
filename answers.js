@@ -29,8 +29,8 @@ export function marketOf(type) {
 export const DIRECT = 'direct'; // 표에 없어서 분양가를 직접 넣는 사람의 타입
 export const listPrice = ({ type, floor }) => PRICES[type]?.[floor];
 
-export const RATE = '4.5'; // 예상 금리의 처음 값(%)
-// 답은 칸에 넣은 글자 그대로 기억해요. opened는 지금까지 열린 마지막 카드(0 집 정보, 1 소득, 2 기존 대출, 3 받을 대출)예요.
+export const RATE = '4.5'; // 예상금리의 처음 값(%)
+// 답은 칸에 넣은 글자 그대로 기억해요. opened는 지금까지 열린 마지막 카드(0 집 정보, 1 소득, 2 기존 대출, 3 주택 담보 대출)예요.
 export const blankAnswers = () => ({ type: null, floor: null, price: '', deposit: '', income: '', spouse: null, spouseIncome: '', debt: null, debts: [], rate: RATE, loan: '', opened: 0 });
 const TEXTS = ['price', 'deposit', 'income', 'spouseIncome', 'rate', 'loan'];
 
@@ -135,7 +135,9 @@ export function evaluate(answers) {
   const market = marketOf(answers.type);
   // 최대 빌릴 수 있는 돈의 천장: 앞으로 내야 할 돈과 시세의 70% 가운데 작은 금액
   const ceiling = market && market.limit < remaining ? { name: '시세의 70%', amount: market.limit } : { name: '앞으로 내야 할 돈', amount: remaining };
-  const state = { fields, missing: Object.assign({}, ...missing.slice(0, answers.opened + 1)), remaining, market, ceiling, noIncome: ready && income === 0, max: null, loan: null };
+  const open = Object.assign({}, ...missing.slice(0, answers.opened + 1));
+  const turn = Object.keys(open)[0] ?? (ready && income > 0 && !has('loan') ? 'loan' : null); // 지금 답할 차례인 질문 하나
+  const state = { fields, missing: open, turn, remaining, market, ceiling, noIncome: ready && income === 0, max: null, loan: null };
   if (!ready || income === 0) return state;
 
   const rate = fields.rate.value;

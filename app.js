@@ -11,23 +11,23 @@ const YES = icon('<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>', 'i
 const NO = icon('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>', 'ico ico-s');
 
 const QUESTIONS = {
-  price: { label: '분양가는 얼마인가요?', suffix: '만 원' },
-  deposit: { label: '계약금은 얼마 냈나요?', suffix: '만 원' },
-  income: { label: '내 연소득은 얼마인가요?', suffix: '만 원', desc: '세금 떼기 전 금액이에요' },
-  spouseIncome: { label: '배우자 연소득은 얼마인가요?', suffix: '만 원', desc: '배우자 소득과 기존 대출을 합쳐서 계산해요' },
-  rate: { label: '예상 금리는 몇 %인가요?', suffix: '%' },
-  loan: { label: '최대 빌릴 수 있는 돈 가운데 얼마를 대출받을까요?', suffix: '만 원', hint: 'done' },
+  price: { label: '분양가', suffix: '만 원' },
+  deposit: { label: '계약금', suffix: '만 원' },
+  income: { label: '내 연소득', suffix: '만 원', tag: '세금 떼기 전' },
+  spouseIncome: { label: '배우자 연소득', suffix: '만 원', tag: '세금 떼기 전' },
+  rate: { label: '예상금리', suffix: '%' },
+  loan: { label: '이 중에서 얼마를 대출받을까요?', suffix: '만 원', hint: 'done' },
 };
-const RATE_DESC = `처음에는 ${RATE}%로 계산해요. 은행에서 안내받은 금리가 있으면 바꿔 주세요.`;
-const PRICE_DESC = '입주자모집공고의 분양가예요. 발코니 확장비와 옵션은 들어 있지 않아요.';
+const RATE_DESC = `${RATE}%를 먼저 넣어 뒀어요. 안내받은 금리로 바꿔 보세요.`;
+const PRICE_DESC = '공고 분양가예요. 발코니 확장비와 옵션은 빠져 있어요.';
 const CAVEAT = '은행은 시세·감정가의 70%까지만 빌려주고 내부 기준도 봐요.';
 const CAVEAT_MARKET = '은행이 보는 시세·감정가는 최근 실거래가와 다를 수 있고, 은행은 내부 기준도 봐요.';
 const CHOICES = ['type', 'floor', 'spouse', 'debt']; // 골라서 답하는 질문
 const KINDS = {
   creditBullet: { name: '신용대출 · 만기에 한 번에 갚음', desc: '이자만 내다가 만기에 원금을 한 번에 갚는 신용대출이에요.' },
   creditInstallment: { name: '신용대출 · 매달 나눠 갚음', desc: '매달 원금과 이자를 함께 갚는 신용대출이에요.' },
-  overdraft: { name: '마이너스통장', desc: '한도 안에서 필요할 때 꺼내 쓰는 대출이에요.', warning: '쓴 돈이 아니라 한도 전체가 잡혀요. 쓰지 않아도 한도만큼 빌릴 수 있는 돈이 줄어요.' },
-  interestOnly: { name: '전세자금·예적금담보·보험약관대출', desc: '원금은 빼고 이자만 1년에 갚는 돈으로 잡혀요.', warning: '지금 사는 집의 전세자금대출은 입주하면서 갚을 예정이어도, 대출 심사 때 남아 있으면 이자가 잡힐 수 있어요.' },
+  overdraft: { name: '마이너스통장', desc: '한도 안에서 필요할 때 꺼내 쓰는 대출이에요.', warning: '쓴 돈이 아니라 한도 전체를 빌린 것으로 계산해요. 쓰지 않아도 최대 빌릴 수 있는 돈이 줄어요.' },
+  interestOnly: { name: '전세자금·예적금담보·보험약관대출', desc: '원금은 빼고 이자만 갚는 돈으로 계산해요.', warning: '지금 사는 집의 전세자금대출은 입주하면서 갚을 예정이어도, 대출 심사 때 남아 있으면 이자가 계산에 들어갈 수 있어요.' },
   monthly: { name: '매달 갚는 대출', desc: '자동차 할부·리스, 학자금대출, 나눠 갚는 다른 주택담보대출이에요.' },
   other: { name: '그 밖의 대출', desc: '카드론처럼 위에 없는 대출이에요.', warning: '만기에 한 번에 갚는 담보대출처럼 은행이 원금을 여러 해로 나눠 잡는 대출은, 실제로 낸 돈 말고 은행에 물어본 1년 금액을 넣어 주세요.' },
 };
@@ -65,19 +65,19 @@ function setHtml(element, html) {
 const button = (text, size, attributes) =>
   `<button type="button" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_${size} seed-action-button--layout_withText seed-action-button--size_${size}-layout_withText" ${attributes}>${PLUS}${text}</button>`;
 
-const fieldHtml = (id, { label, suffix, hint = 'next' }) => {
+const fieldHtml = (id, { label, suffix, tag, hint = 'next' }) => {
   const look = (part) => `seed-text-input__${part} seed-text-input__${part}--variant_outline seed-text-input__${part}--variant_outline-size_large`;
   const mode = suffix === '%' || suffix === '년' ? 'decimal' : 'numeric';
   return `<div class="seed-field__root">
-    <div class="seed-field__header"><label class="seed-field-label__root seed-field-label__root--weight_medium" for="${id}">${label}</label></div>
+    <div class="seed-field__header"><label class="seed-field-label__root seed-field-label__root--weight_medium" for="${id}">${label}${tag ? ` <span class="seed-field-label__indicatorText">${tag}</span>` : ''}</label></div>
     <div class="${look('root')}"><input id="${id}" class="${look('value')}" type="text" inputmode="${mode}" enterkeyhint="${hint}" autocomplete="off"><span class="${look('suffixText')}">${suffix}</span></div>
-    <div class="seed-field__footer" id="${id}-desc" hidden><span></span></div></div>`;
+    <div class="seed-field__footer" id="${id}-desc" hidden><span></span><span class="seed-field__description more"></span></div></div>`;
 };
 // 칸 아래 글: 오류가 있으면 오류, 없으면 설명
-function describe(id, error, desc) {
+function describe(id, error, desc, more = '') {
   const input = $('#' + id);
   const footer = $(`#${id}-desc`);
-  const text = error || desc;
+  const text = error || desc || more;
   input.parentElement.toggleAttribute('data-invalid', Boolean(error));
   if (error) input.setAttribute('aria-invalid', 'true');
   else input.removeAttribute('aria-invalid');
@@ -85,7 +85,10 @@ function describe(id, error, desc) {
   else input.removeAttribute('aria-describedby');
   footer.hidden = !text;
   footer.firstChild.className = error ? 'seed-field__errorMessage' : 'seed-field__description';
-  footer.firstChild.textContent = text;
+  footer.firstChild.textContent = error || desc;
+  footer.firstChild.hidden = !(error || desc);
+  footer.lastChild.textContent = error ? '' : more;
+  footer.lastChild.hidden = Boolean(error) || !more;
 }
 // 금액에 쉼표를 넣고, 커서는 같은 숫자 뒤에 그대로 둬요.
 function groupDigits(input) {
@@ -126,6 +129,7 @@ function setOpen(id, open) {
 }
 
 /* ── 질문 ── */
+const placeOf = (name) => $(name === 'debts' ? '#debts-me' : `[data-field="${name}"], [data-choice="${name}"]`);
 function renderQuestions() {
   document.querySelectorAll('.card').forEach((card) => {
     const index = Number(card.id.slice(-1));
@@ -134,13 +138,14 @@ function renderQuestions() {
     if (next) next.hidden = index < answers.opened;
   });
   const missing = asked ? state.missing : {};
-  for (const [field, { suffix, desc }] of Object.entries(QUESTIONS)) {
+  for (const [field, { suffix }] of Object.entries(QUESTIONS)) {
     const { error, value } = state.fields[field];
-    let text = [value !== undefined && suffix === '만 원' && money(value), desc].filter(Boolean).join(' · ');
-    if (field === 'price' && value === listPrice(answers) * 10000) text += ` · ${PRICE_DESC}`;
-    if (field === 'rate') text = RATE_DESC;
-    if (field === 'loan' && value === undefined && state.remaining !== null) text = `앞으로 내야 할 돈 ${money(state.remaining)}에서 내 돈으로 낼 수 있는 만큼을 뺀 금액을 넣어 보세요.`;
-    describe(field, error ?? missing[field], text);
+    const read = value !== undefined && suffix === '만 원' ? money(value) : '';
+    let more = '';
+    if (field === 'price' && value === listPrice(answers) * 10000) more = PRICE_DESC;
+    if (field === 'rate' && Number(answers.rate) === Number(RATE)) more = RATE_DESC;
+    if (field === 'loan' && value === undefined && state.remaining !== null) more = `앞으로 내야 할 돈 ${money(state.remaining)}에서 내 돈으로 낼 만큼을 뺀 금액을 넣어 보세요.`;
+    describe(field, error ?? missing[field], read, more);
   }
   const floors = Object.keys(PRICES[answers.type] ?? {});
   $('#floor-question').hidden = !floors.length;
@@ -162,6 +167,12 @@ function renderQuestions() {
     setHtml($('#debts-' + who), debtsHtml(who));
   }
   $('#loan-question').hidden = state.noIncome;
+  $('[data-turn]')?.removeAttribute('data-turn');
+  if (state.turn) placeOf(state.turn).setAttribute('data-turn', '');
+  // 답한 뒤에는 쓸모가 끝난 안내를 걷어 내요
+  if (answers.opened > 0) $('#lead').hidden = true;
+  $('#type-note').hidden = answers.type !== null;
+  $('#spouse-why').hidden = answers.spouse !== null;
   $('#foot').hidden = JSON.stringify(answers) === JSON.stringify(blankAnswers());
 }
 
@@ -177,7 +188,7 @@ function showError(name, message = '') {
 function debtDetail(debt) {
   const { texts } = debt;
   const amount = (field) => money(DEBT_FIELDS[field].read(texts[field]).value);
-  const yearly = `1년에 ${money(debtYearly(debt))}으로 잡혀요`;
+  const yearly = `1년에 ${money(debtYearly(debt))}으로 계산`;
   if (debt.type === 'overdraft') return `한도 ${amount('limit')} · 연 ${texts.rate}% · ${yearly}`;
   if (debt.type === 'monthly') return `매달 ${amount('monthlyPayment')} · 남은 ${texts.monthsLeft}개월 · ${yearly}`;
   if (debt.type === 'other') return yearly;
@@ -228,16 +239,23 @@ function summary() {
 function maxHtml() {
   const { remaining, market, ceiling, max: { cases, less } } = state;
   const capped = cases.filter(({ byIncome, max }) => byIncome > max);
-  const cell = ({ years, byIncome, max }) => `<div class="cell"><span class="k">${years}년 만기</span><span class="v">${money(max)}</span>${byIncome > max ? `<span class="n">${ceiling.name}까지예요</span>` : ''}</div>`;
+  const cell = ({ years, byIncome, max }) => `<div class="cell"><span class="k">${years}년 만기</span><span class="v">${money(max)}</span>${byIncome > max && capped.length < cases.length ? `<span class="n">${ceiling.name}까지</span>` : ''}</div>`;
   const lender = (sector, name, limit) => `<div class="lender"><div class="lender-title"><b>${name}</b><span>DSR ${limit}%까지</span></div><div class="two">${cases.filter((one) => one.sector === sector).map(cell).join('')}</div></div>`;
-  const byMarket = capped.length > 0 && ceiling.amount < remaining; // 시세 때문에 줄었으면 시세와 까닭을 한 문단으로 알려요
-  const cappedText = capped.length ? `${josa(capped.map(({ name }) => name).join(', '), '은', '는')} 소득으로는 ${capped.length === 1 ? `${money(capped[0].byIncome)}까지 되지만` : '더 빌릴 수 있지만'}, ${ceiling.name}${byMarket ? '인' : ''} ${money(ceiling.amount)}까지만 빌려요.` : '';
-  const lowFloor = answers.floor === '2층' && '2층은 시세가 더 낮을 수 있어서, 은행에서는 이 계산보다 적게 빌려줄 수 있어요.';
-  const effect = [byMarket && cappedText, lowFloor || (!byMarket && market && `시세의 70%는 ${money(market.limit)}이라 시세 때문에 최대 금액이 줄지는 않아요.`)].filter(Boolean).join(' ');
-  const marketText = market && `${market.from ? `${market.type} 타입은 실거래가를 찾지 못해서, 면적이 거의 같은 ${market.from} 타입의 2층을 뺀` : `2층을 뺀 ${market.type} 타입의`} 최근 실거래가 ${money(market.price)}(${market.month})을 시세로 봤어요. ${effect}`;
-  return `${less.length ? `<p class="debt-line">갚고 있는 대출 때문에 최대 빌릴 수 있는 돈이 <b>${range(less)}</b> 줄었어요.</p>` : ''}
-    ${lender('bank', '1금융(은행)', 40)}${lender('nonbank', '2금융(저축은행·보험사 등)', 50)}
-    ${cappedText && !byMarket ? `<p class="note">${cappedText}</p>` : ''}${market ? `<p class="note">${marketText}</p>` : ''}`;
+  const byMarket = capped.length > 0 && ceiling.amount < remaining;
+  const deal = market && `${market.from ? `${market.type} 타입은 실거래가를 찾지 못해서, 면적이 거의 같은 ${market.from} 타입에서 2층을 뺀` : `2층을 뺀 ${market.type} 타입의`} 최근 실거래가 ${money(market.price)}(${market.month})을 시세로 봤어요.`;
+  // 내 금액이 줄어든 까닭만 펼친 채로 보여요. 해당할 때만 있어요.
+  const reasons = [
+    less.length && `갚고 있는 대출 때문에 최대 금액이 <b class="minus">${range(less)}</b> 줄었어요.`,
+    capped.length && `${capped.length === cases.length ? '네 경우 모두' : josa(capped.map(({ name }) => name).join(', '), '은', '는')} 소득으로는 ${capped.length === 1 ? `${money(capped[0].byIncome)}까지 되지만` : '더 빌릴 수 있지만'}, ${ceiling.name}${byMarket ? '인' : ''} ${money(ceiling.amount)}까지만 빌릴 수 있어요.`,
+    byMarket && deal,
+  ].filter(Boolean);
+  // 시세로 줄지 않았으면 시세 이야기는 계산 기준에 접어 둬요
+  const info = $('#market-info');
+  info.hidden = !market || byMarket;
+  if (market && !byMarket) info.textContent = answers.floor === '2층' ? deal : `${deal} 시세의 70%는 ${money(market.limit)}이고, 시세 때문에 줄어든 금액은 없어요.`;
+  const lowFloor = answers.floor === '2층' ? `<div class="seed-callout__root seed-callout__root--tone_warning"><div class="seed-callout__content"><span class="seed-callout__description seed-callout__description--tone_warning">2층은 시세가 더 낮을 수 있어서, 은행에서는 이 계산보다 적게 빌려줄 수 있어요.</span></div></div>` : '';
+  return `${lender('bank', '1금융(은행)', 40)}${lender('nonbank', '2금융(저축은행·보험사 등)', 50)}
+    ${reasons.length ? `<ul class="bullets reasons">${reasons.map((one) => `<li>${one}</li>`).join('')}</ul>` : ''}${lowFloor}`;
 }
 function ownHtml() {
   const { max: { top }, loan } = state;
@@ -253,17 +271,16 @@ function payHtml() {
   const heard = (years, method = '') => `<span class="sr term">${years}년 만기 </span>${method && `<span class="sr">${method} </span>`}`; // 금액만 들어도 어느 경우인지 알게
   // 두 금액의 차이는 화면에 보이는 만 원 단위 금액끼리 빼요.
   const shown = (amount) => Math.round(amount / 10000) * 10000;
-  const gap = ({ years, equalPayment, equalPrincipal }) => {
+  const gap = ({ equalPayment, equalPrincipal }) => {
     const less = shown(equalPayment.summary.interest) - shown(equalPrincipal.summary.interest);
-    return `<span>${heard(years)}${less === 0 ? '두 방식이 같아요' : `원금균등이 ${money(Math.abs(less))} ${less > 0 ? '적어요' : '많아요'}`}</span>`;
+    return less === 0 ? '이자는 원리금균등과 같아요' : `원리금균등보다 이자가 ${money(Math.abs(less))} ${less > 0 ? '적어요' : '많아요'}`;
   };
   return `${allBlocked ? `<p class="note">${josa(money(principal), '을', '를')} 빌린다고 가정한 계산이에요.</p>` : ''}
-    <div class="pay-head">${both((one) => `<div class="cell"><span class="y">${one.years}년 만기</span><span class="n">DSR ${one.dsr}</span>${verdict(one)}</div>`)}</div>
-    <div class="method"><h4 class="method-title"><span class="swatch sw-equalPayment" aria-hidden="true"></span>원리금균등</h4><p class="note">매달 같은 돈을 내요.</p>
+    <div class="pay-head">${both((one) => `<div class="cell"><span class="y">${one.years}년 만기</span>${verdict(one)}<span class="n">DSR ${one.dsr}</span></div>`)}</div>
+    <div class="method"><h4 class="method-title"><span class="swatch sw-equalPayment" aria-hidden="true"></span>원리금균등<span class="sub">매달 같은 돈</span></h4>
       ${both(({ years, equalPayment: { summary: s } }) => `<div class="cell"><span class="v">${heard(years, '원리금균등')}매달 ${money(s.firstPayment)}</span><span class="n">총 이자 ${money(s.interest)}</span></div>`)}</div>
-    <div class="method"><h4 class="method-title"><span class="swatch sw-equalPrincipal" aria-hidden="true"></span>원금균등</h4><p class="note">매달 같은 원금을 갚아서 처음에 많이 내고 점점 줄어요.</p>
-      ${both(({ years, equalPrincipal: { summary: s } }) => `<div class="cell"><span class="v">${heard(years, '원금균등')}첫 달 ${money(s.firstPayment)}</span><span class="n">마지막 달 ${money(s.lastPayment)}</span><span class="n">총 이자 ${money(s.interest)}</span></div>`)}</div>
-    <div class="diff"><p class="note">총 이자 차이</p>${both(gap)}</div>`;
+    <div class="method"><h4 class="method-title"><span class="swatch sw-equalPrincipal" aria-hidden="true"></span>원금균등<span class="sub">처음에 많이 내고 점점 줄어요</span></h4>
+      ${both((one) => `<div class="cell"><span class="v">${heard(one.years, '원금균등')}첫 달 ${money(one.equalPrincipal.summary.firstPayment)}</span><span class="n">마지막 달 ${money(one.equalPrincipal.summary.lastPayment)}</span><span class="n">총 이자 ${money(one.equalPrincipal.summary.interest)}</span><span class="n">${gap(one)}</span></div>`)}</div>`;
 }
 
 /* ── 연도별로 보기 ── */
@@ -278,7 +295,7 @@ function renderYears() {
     setHtml($('#rows'), html);
     if (openYear !== null) showMonths();
   }
-  $('#table').setAttribute('aria-label', `${term}년 만기 연도별 금액, 단위 만 원`);
+  $('#table').setAttribute('aria-label', `${term}년 만기 연도별 금액`);
   drawChart();
 }
 function showMonths() {
@@ -327,35 +344,111 @@ function fitSpace() {
   // 줄은 넘기는 사이에 켜질 수 있어서, 꺼져 있을 때도 높이만큼 여백을 둬요
   document.documentElement.style.scrollPaddingTop = `${56 + height + 8}px`;
 }
+const pageTop = (element) => (element ? element.offsetTop + pageTop(element.offsetParent) : 0); // 움직이는 중에도 멈출 자리를 알려 줘요
 function placeMini() {
   if (!state.max) return;
-  const { top, bottom } = $(state.loan ? '#pay' : '#max').getBoundingClientRect();
-  $('#mini').classList.toggle('on', bottom < 56 + 40 || top > innerHeight - 40);
+  const result = $(state.loan ? '#pay' : '#max');
+  const top = pageTop(result) - scrollY;
+  $('#mini').classList.toggle('on', top + result.offsetHeight < 56 + 40 || top > innerHeight - 40);
+}
+// 맨 위 막대 바로 아래로 올려요. 결과 줄이 켜지는 자리면 그 아래로 가요.
+function bringUp(element) {
+  scrollTo(0, pageTop(element) - 56 - 8);
+  placeMini();
+  if ($('#mini.on')) scrollBy(0, -$('#mini').offsetHeight);
+}
+
+// preventScroll을 쓰면 아이폰이 칸을 자판 위로 올려 주지 않아요. 대신 브라우저가 바로 옮긴 자리만 되돌리고, 옮기는 일은 부르는 쪽이 해요
+function focusInPlace(element) {
+  const y = scrollY;
+  element.focus();
+  scrollTo(0, y);
+}
+
+// 다 보이지 않으면 보일 만큼만 옮겨요. 옮겼으면 true
+function keepInView(block) {
+  const top = pageTop(block) - scrollY;
+  const above = top - parseFloat(document.documentElement.style.scrollPaddingTop);
+  const below = top + block.offsetHeight + 8 - innerHeight;
+  const by = above < 0 ? above : Math.min(above, Math.max(0, below));
+  scrollBy(0, by);
+  return by !== 0;
+}
+
+/* ── 밀리는 움직임 ── */
+// 자리는 바로 바꾸고, 옛 자리에서 미끄러져 오는 모습만 입혀요. 그래서 움직이는 중에 치고 눌러도 어긋나지 않아요.
+const BLOCKS = '.card, .foot, .card > *, .q > *, #loan-result > *, .seed-field__footer';
+let motions = [];
+const settle = () => motions.forEach((motion) => motion.finish());
+// 무엇이 보이는지. 이것이 그대로면 숫자만 바뀐 것이라 움직이지 않아요.
+const shape = () => [...document.querySelectorAll('#main [id], .card > *, .more')].map(({ hidden }) => Number(hidden)).join('') + document.querySelectorAll('.list li, [name="floor"]').length + Boolean(state.loan?.allBlocked);
+function measure() {
+  return new Map([...document.querySelectorAll(BLOCKS)].filter((block) => block.getClientRects().length).map((block) => {
+    const { top, height } = block.getBoundingClientRect();
+    const { clipPath, opacity } = getComputedStyle(block);
+    return [block, { top, height, clipPath, opacity, tail: parseFloat(getComputedStyle(block, '::before').bottom) || 0 }];
+  }));
+}
+function glide(change) {
+  if (!document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  const seen = shape();
+  const before = measure();
+  const scrolled = change();
+  if (shape() === seen && !scrolled) return;
+  motions.forEach((motion) => motion.cancel());
+  motions = [];
+  const after = measure();
+  const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(`--seed-${name}`).trim();
+  const duration = token('duration-d6');
+  const options = { duration: parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000), easing: token('timing-function-easing') };
+  const move = (block, frames, more) => motions.push(block.animate(frames, { ...options, ...more }));
+
+  // 새 카드는 앞 카드의 옛 아래 끝에서 올라와요. 맨 아래 안내는 새 카드를 따라와요.
+  let rise = 0;
+  const card = [...after.keys()].find((block) => block.matches('.card') && !before.has(block));
+  if (card) {
+    const { top, height, tail } = before.get(card.previousElementSibling);
+    rise = top + height - tail + parseFloat(getComputedStyle(card).marginTop) - after.get(card).top;
+    before.delete($('#foot'));
+  }
+  const shifts = new Map(); // 화면에서 옮겨 온 거리. 안쪽 덩어리는 바깥 덩어리가 옮긴 만큼을 빼요
+  for (const [block, now] of after) {
+    const was = before.get(block);
+    const parent = block.parentElement.closest(BLOCKS);
+    const outer = !parent;
+    const shift = was ? was.top - now.top : outer ? rise : shifts.get(parent);
+    shifts.set(block, Math.abs(shift) < 0.5 ? 0 : shift);
+    const by = shifts.get(block) - (shifts.get(parent) ?? 0);
+    const grown = now.height - (was?.height ?? 0);
+    const frames = {};
+    if (by) frames.transform = [`translateY(${by}px)`, 'none'];
+    if (outer && was?.opacity !== '1') frames.opacity = [was?.opacity ?? 0, 1];
+    // 새로 나타난 것은 아래 내용이 비켜난 만큼만 보여서 글자가 겹치지 않아요
+    if (was && was.clipPath !== 'none') frames.clipPath = [was.clipPath, 'inset(-6px)'];
+    else if (!outer && grown > 0.5 && (was ? !block.querySelector(BLOCKS) : before.has(parent))) frames.clipPath = [`inset(-6px -6px ${grown}px)`, 'inset(-6px)'];
+    if (Object.keys(frames).length) move(block, frames);
+    const tail = was && block.matches('.card') ? grown + was.tail : 0;
+    if (Math.abs(tail) > 0.5) move(block, { bottom: [`${tail}px`, '0px'] }, { pseudoElement: '::before' });
+  }
 }
 
 /* ── 다시 계산하기 ── */
 // anchor는 지금 쓰는 칸이에요. 위에 있는 결과가 늘거나 줄어도 화면에서 같은 자리에 있게 해요.
-function update(anchor = document.activeElement) {
+function render(anchor) {
   const main = $('#main');
   const before = anchor.getBoundingClientRect();
   main.style.minHeight = `${main.offsetHeight + 9999}px`; // 스크롤로 되돌릴 자리를 잠깐 넉넉히 둬요
-  const top = $(`#card-${answers.opened}`);
-  top.style.minHeight = '';
   state = evaluate(answers);
   renderQuestions();
   renderResults();
   fitSpace();
   const after = anchor.getBoundingClientRect();
-  if (after.height) {
-    scrollBy(0, after.top - before.top);
-    // 맨 위 가까이라 스크롤로 다 못 되돌리면, 줄어든 만큼 맨 위 카드에 빈자리를 남겨요
-    const gap = before.top - anchor.getBoundingClientRect().top;
-    if (gap > 0 && !top.contains(anchor)) top.style.minHeight = `${top.offsetHeight + gap}px`;
-  }
+  if (after.height) scrollBy(0, after.top - before.top);
   main.style.minHeight = `${innerHeight - main.getBoundingClientRect().top}px`;
   placeMini();
   save();
 }
+const update = (anchor = document.activeElement) => glide(() => render(anchor));
 // 입력이 멈춘 뒤 바뀐 결과(틀렸으면 고칠 것)를 한 줄로 읽어 줘요.
 let speaking;
 function speak(field, filled = '') {
@@ -370,8 +463,37 @@ function speak(field, filled = '') {
   }, 700);
 }
 
+/* ── 고른 뒤 다음 칸으로 ── */
+let tapped = false; // 마지막에 누르거나 터치했는지. 키보드로 고르는 동안에는 초점을 옮기지 않아요
+addEventListener('pointerdown', () => { tapped = true; }, true);
+addEventListener('keydown', () => { tapped = false; }, true);
+function updateChoice(input) {
+  const before = state.missing;
+  glide(() => {
+    render(input);
+    if (!tapped) return false;
+    const card = input.closest('.card');
+    const current = card.id === `card-${answers.opened}`; // 지난 카드를 고칠 때는 새로 비게 된 칸으로만 가요
+    const places = Object.keys(state.missing).filter((name) => name !== 'debts' && (current || !(name in before))).map(placeOf).filter((place) => card.contains(place));
+    const place = places.find((one) => input.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING) ?? places[0];
+    if (!place) return false;
+    focusInPlace(place.querySelector('input'));
+    return keepInView(place.closest('.q-sub, .q'));
+  });
+}
+
 /* ── 다음 카드 ── */
-function goNext() {
+// 다음을 같은 자리에서 두 번 누르면 둘째 누름은 버려요. 손가락 밑을 지나가는 새 카드의 답이 골라지지 않게
+let pressed = { until: 0 };
+for (const type of ['mousedown', 'click']) {
+  addEventListener(type, (event) => {
+    if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 24) pressed = { until: 0 }; // 다른 곳을 눌렀으면 두 번 누르기가 아니에요
+    if (event.timeStamp > pressed.until) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+}
+function goNext({ clientX, clientY, detail, timeStamp }) {
   const [first] = Object.keys(state.missing);
   asked = Boolean(first);
   if (first) {
@@ -379,11 +501,14 @@ function goNext() {
     return $(first === 'debts' ? '[data-add]' : `[name="${first}"], #${first}`).focus();
   }
   answers.opened++;
-  update(document.body);
-  const card = $(`#card-${answers.opened}`);
-  card.querySelector('input').focus({ preventScroll: true });
-  card.scrollIntoView();
-  placeMini();
+  pressed = { x: clientX, y: clientY, until: detail ? timeStamp + 500 : 0 }; // 키보드로 눌렀으면(detail 0) 버리지 않아요
+  glide(() => {
+    render(document.body);
+    const card = $(`#card-${answers.opened}`);
+    // 마지막 카드는 금리가 이미 들어 있어서, 휴대폰 자판이 결과를 가리지 않게 제목으로 가요
+    focusInPlace(card.querySelector(answers.opened === 3 ? '.card-title' : 'input'));
+    bringUp(card);
+  });
 }
 
 /* ── 창 ── */
@@ -446,7 +571,7 @@ function checkDraft(submitted = false) {
   }
   const ready = readDebt(draft);
   $('#debt-preview').hidden = !ready;
-  if (ready) $('#debt-preview span').textContent = `1년에 갚는 돈으로 ${money(debtYearly(draft))}이 잡혀요.`;
+  if (ready) $('#debt-preview span').textContent = `${['creditBullet', 'overdraft'].includes(draft.type) ? '원금을 5년에 나눠 갚는 것으로 보고, ' : ''}1년에 ${money(debtYearly(draft))}을 갚는다고 계산해요.`;
 }
 function submitDebt(event) {
   event.preventDefault();
@@ -521,14 +646,16 @@ function clearAll() {
 function start(revisited) {
   for (const field of Object.keys(QUESTIONS)) $('#' + field).value = answers[field];
   space = 0;
-  update(document.body);
+  render(document.body); // 움직임 없이
   revisited &&= state.remaining !== null; // 계산한 결과가 있을 때만 '계산했어요'라고 해요
   $('#revisit').hidden = !revisited;
-  $('#lead').hidden = revisited;
+  $('#lead').hidden = revisited || answers.opened > 0;
   placeMini();
 }
 
 /* ── 시작 ── */
+// 초점을 옮기는 키는 움직임을 끝내고 받아요. 브라우저가 지나가는 자리를 보고 화면을 옮기지 않게
+addEventListener('keydown', ({ key }) => { if (key === 'Tab' || key === 'Enter') settle(); }, true);
 for (const [field, question] of Object.entries(QUESTIONS)) $(`[data-field="${field}"]`).innerHTML = fieldHtml(field, question);
 $('#debt-kinds [role="radiogroup"]').innerHTML = Object.entries(KINDS).map(([kind, { name, desc }]) => `<button type="button" class="seed-select-box__root" role="radio" aria-checked="false" data-kind="${kind}">
   <span class="seed-select-box__trigger seed-select-box__trigger--layout_horizontal"><span class="seed-select-box__content seed-select-box__content--layout_horizontal"><span class="seed-select-box__body"><span class="seed-select-box__label">${name}</span><span class="seed-select-box__description">${desc}</span></span></span>
@@ -545,12 +672,12 @@ function choosePrice(input, changes) {
   if (answers.type !== DIRECT || answers.price.replaceAll(',', '') === String(listed)) $('#price').value = price ?? '';
   groupDigits($('#price'));
   answers.price = $('#price').value;
-  update(input);
+  updateChoice(input);
   speak('price', price && `분양가 ${money(price * 10000)}을 채웠어요.`);
 }
 mountChoice('type', 'type-label', 'boxes', [...Object.keys(PRICES).sort(), DIRECT].map((type) => box('type', type, type === DIRECT ? '직접 입력' : type)).join(''), (type, input) => choosePrice(input, { type }));
 mountChoice('floor', 'floor-label', 'boxes', '', (floor, input) => choosePrice(input, { floor }));
-mountChoice('spouse', 'spouse-label', SEGMENT, noYes('spouse'), (value, input) => { answers.spouse = value; update(input); speak(); });
+mountChoice('spouse', 'spouse-label', SEGMENT, noYes('spouse'), (value, input) => { answers.spouse = value; updateChoice(input); speak(); });
 mountChoice('debt', 'debt-label', SEGMENT, noYes('debt'), (value, input) => {
   answers.debt = value;
   update(input);
@@ -565,9 +692,12 @@ mountChoice('term', 'years', SEGMENT, segment('term', 30, '30년 만기') + segm
 });
 setChoice('term', term);
 
+history.scrollRestoration = 'manual'; // 다시 들어올 때 시작할 자리는 아래에서 정해요
 const saved = load();
 if (saved) answers = saved;
 start(Boolean(saved));
+// 답하다 만 사람은 이어서 답할 카드에서 시작해요. 자판이 올라오지 않게 초점은 주지 않아요
+if (saved && (state.turn || answers.opened < 3)) bringUp(state.turn ? placeOf(state.turn).closest('.card') : $(`#card-${answers.opened}`));
 
 // Enter(휴대폰 자판의 '다음')를 누르면 같은 카드의 다음 칸이나 다음 고르기로 가요.
 function nextInput(input) {
@@ -588,7 +718,7 @@ for (const [field, { suffix }] of Object.entries(QUESTIONS)) {
     event.preventDefault();
     if (field === 'rate' && state.max) { // 막 나온 결과가 화면 위로 지나가지 않게 결과 제목으로 가요
       $('#max-title').focus({ preventScroll: true });
-      $('#max-title').scrollIntoView();
+      bringUp($('#max-title'));
       return;
     }
     const next = nextInput(input);
