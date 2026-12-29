@@ -9,8 +9,8 @@
 <title>성동자이리버뷰 주택담보대출 계산기</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="vendor/seed-design/seed.css">
-<link rel="stylesheet" href="app.css?v=15">
-<script type="module" src="app.js?v=15"></script>
+<link rel="stylesheet" href="app.css?v=16">
+<script type="module" src="app.js?v=16"></script>
 </head>
 <body>
 <div class="sr" id="live" aria-live="polite"></div>
@@ -91,26 +91,28 @@
       </div>
     </div>
       <div class="q" id="loan-question"><div data-field="loan"></div>
-      <div id="loan-result" hidden>
-        <div id="own"></div>
-        <div class="res" id="pay" role="region" aria-labelledby="pay-title"><h3 class="res-title" id="pay-title">매달 내는 돈</h3><div id="pay-body"></div></div>
-        <div class="res years"><div class="seed-accordion__root"><div class="seed-accordion__item seed-accordion__item--variant_inline" data-state="closed">
-          <h3 class="seed-accordion__header"><button type="button" class="seed-accordion__trigger seed-accordion__trigger--variant_inline seed-accordion__trigger--size_large" id="years" aria-expanded="false" aria-controls="years-panel">
-            <span class="seed-accordion__body"><span class="seed-accordion__title seed-accordion__title--size_large">연도별로 보기</span></span>
-            <span class="seed-accordion__suffixIcon seed-accordion__suffixIcon--size_large" data-state="closed"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></h3>
-          <div class="seed-accordion__content" data-state="closed" id="years-panel" role="region" aria-labelledby="years" hidden><div class="years-body">
-            <div data-choice="term"></div>
-            <div class="legend" aria-hidden="true"><span><span class="swatch sw-equalPayment"></span>원리금균등</span><span><span class="swatch sw-equalPrincipal"></span>원금균등</span></div>
-            <div class="chart"><svg id="chart" role="img"></svg></div>
-            <div class="tbl-wrap" id="table" tabindex="0" role="region"><table class="tbl">
-              <thead><tr><th rowspan="2" scope="col">연차</th><th colspan="4" class="grp" scope="colgroup">원리금균등</th><th colspan="4" class="grp" scope="colgroup">원금균등</th></tr>
-              <tr><th scope="col">낸 돈</th><th scope="col">원금</th><th scope="col">이자</th><th scope="col">남은 대출</th><th scope="col">낸 돈</th><th scope="col">원금</th><th scope="col">이자</th><th scope="col">남은 대출</th></tr></thead>
-              <tbody id="rows"></tbody></table></div>
-            <p class="fine">연차를 누르면 그해의 달별 금액이 보여요. 만 원 아래를 반올림해서 달별 숫자를 더하면 1만 원쯤 다를 수 있어요.</p>
-          </div></div>
-        </div></div></div>
-      </div>
+      <div id="blocked" hidden></div>
     </div>
+    </section>
+    <!-- 결과만 보는 카드: 대출받을 돈으로 계산한 결과가 있을 때만 보여요 -->
+    <section class="card" id="loan-result" aria-labelledby="loan-title" hidden><h2 class="card-title" id="loan-title"></h2>
+      <div class="res inline" id="own"><div class="line"><span>내 돈으로 준비할 돈</span><b></b></div></div>
+      <div id="pay" role="region" aria-labelledby="pay-title"><h3 class="res-title" id="pay-title">매달 내는 돈</h3><div id="pay-body"></div></div>
+      <div class="res years"><div class="seed-accordion__root"><div class="seed-accordion__item seed-accordion__item--variant_inline" data-state="closed">
+        <h3 class="seed-accordion__header"><button type="button" class="seed-accordion__trigger seed-accordion__trigger--variant_inline seed-accordion__trigger--size_large" id="years" aria-expanded="false" aria-controls="years-panel">
+          <span class="seed-accordion__body"><span class="seed-accordion__title seed-accordion__title--size_large">연도별로 보기</span></span>
+          <span class="seed-accordion__suffixIcon seed-accordion__suffixIcon--size_large" data-state="closed"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></h3>
+        <div class="seed-accordion__content" data-state="closed" id="years-panel" role="region" aria-labelledby="years" hidden><div class="years-body">
+          <div data-choice="term"></div>
+          <div class="legend" aria-hidden="true"><span><span class="swatch sw-equalPayment"></span>원리금균등</span><span><span class="swatch sw-equalPrincipal"></span>원금균등</span></div>
+          <div class="chart"><svg id="chart" role="img"></svg></div>
+          <div class="tbl-wrap" id="table" tabindex="0" role="region"><table class="tbl">
+            <thead><tr><th rowspan="2" scope="col">연차</th><th colspan="4" class="grp" scope="colgroup">원리금균등</th><th colspan="4" class="grp" scope="colgroup">원금균등</th></tr>
+            <tr><th scope="col">낸 돈</th><th scope="col">원금</th><th scope="col">이자</th><th scope="col">남은 대출</th><th scope="col">낸 돈</th><th scope="col">원금</th><th scope="col">이자</th><th scope="col">남은 대출</th></tr></thead>
+            <tbody id="rows"></tbody></table></div>
+          <p class="fine">연차를 누르면 그해의 달별 금액이 보여요. 만 원 아래를 반올림해서 달별 숫자를 더하면 1만 원쯤 다를 수 있어요.</p>
+        </div></div>
+      </div></div></div>
     </section>
     <p class="foot" id="foot" hidden>답한 값은 이 브라우저에만 남고 어디로도 보내지 않아요.</p>
   </main>

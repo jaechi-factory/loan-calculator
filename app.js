@@ -134,7 +134,7 @@ function setOpen(id, open) {
 /* ── 질문 ── */
 const placeOf = (name) => $(name === 'debts' ? '#debts-me' : `[data-field="${name}"], [data-choice="${name}"]`);
 function renderQuestions() {
-  document.querySelectorAll('.card').forEach((card) => {
+  document.querySelectorAll('.card[id^="card-"]').forEach((card) => {
     const index = Number(card.id.slice(-1));
     card.hidden = index > answers.opened;
     const next = card.querySelector('[data-next]');
@@ -216,8 +216,12 @@ function renderResults() {
   $('#max').hidden = !max;
   if (max) setHtml($('#max-cases'), maxHtml());
   $('#loan-result').hidden = !loan;
+  $('#blocked').hidden = !loan?.allBlocked;
   if (loan) {
-    setHtml($('#own'), ownHtml());
+    $('#loan-title').textContent = `${josa(money(loan.principal), '을', '를')} 빌리면`;
+    $('#own').hidden = loan.allBlocked;
+    $('#own b').textContent = money(loan.own);
+    if (loan.allBlocked) setHtml($('#blocked'), blockedHtml());
     setHtml($('#pay-body'), payHtml());
     renderYears();
   }
@@ -265,13 +269,11 @@ function maxHtml() {
     <p class="fine">DSR은 연소득에서 1년에 갚는 원금과 이자가 차지하는 비율이에요.</p>
     ${reasons.length ? `<ul class="bullets reasons">${reasons.map((one) => `<li>${one}</li>`).join('')}</ul>` : ''}${lowFloor}`;
 }
-function ownHtml() {
+function blockedHtml() {
   const { max: { top }, loan } = state;
-  if (!loan.allBlocked) return `<div class="res inline"><div class="line"><span>내 돈으로 준비할 돈</span><b>${money(loan.own)}</b></div></div>`;
   return `<div class="seed-callout__root seed-callout__root--tone_critical"><div class="seed-callout__content"><span class="seed-callout__title seed-callout__title--tone_critical">${josa(money(loan.principal), '은', '는')} 빌릴 수 없는 금액이에요.</span> <span class="seed-callout__description seed-callout__description--tone_critical">최대 빌릴 수 있는 돈은 ${top.max ? `${money(top.max)}(${top.name})이에요. 이 안에서 금액을 다시 정해 주세요.` : '0원이에요.'}</span></div></div>`;
 }
 function payHtml() {
-  const { principal, allBlocked, terms } = state.loan;
   const verdict = ({ bank, nonbank }) => (nonbank
     ? `<p class="verdict">${YES}<span>${bank ? '1금융·2금융 모두' : '2금융에서만'} 빌릴 수 있어요</span></p>`
     : `<p class="verdict no">${NO}<span>1금융·2금융 모두 빌릴 수 없어요</span></p>`);
@@ -282,7 +284,7 @@ function payHtml() {
   const card = (one) => `<div class="lender"><div class="lender-title"><h4 id="pay-${one.years}"><b>${one.years}년 만기</b></h4><span>DSR ${one.dsr}</span>${verdict(one)}</div>
     <table class="pay-table" aria-labelledby="pay-${one.years}"><thead><tr><td></td>${names.map((text) => `<th scope="col">${text}</th>`).join('')}</tr></thead>
     <tbody>${row('첫 달', 'firstPayment', one, ' class="big"')}${row('마지막 달', 'lastPayment', one, ' class="big"')}${row('총 이자', 'interest', one)}</tbody></table></div>`;
-  return `${allBlocked ? `<p class="note">${josa(money(principal), '을', '를')} 빌린다고 가정한 계산이에요.</p>` : ''}<div class="terms">${terms.map(card).join('')}</div>`;
+  return `<div class="terms">${state.loan.terms.map(card).join('')}</div>`;
 }
 
 /* ── 연도별로 보기 ── */
@@ -379,11 +381,11 @@ function keepInView(block) {
 
 /* ── 밀리는 움직임 ── */
 // 자리는 바로 바꾸고, 옛 자리에서 미끄러져 오는 모습만 입혀요. 그래서 움직이는 중에 치고 눌러도 어긋나지 않아요.
-const BLOCKS = '.card, .foot, .card > *, .q > *, #loan-result > *, .seed-field__footer';
+const BLOCKS = '.card, .foot, .card > *, .q > *, .seed-field__footer';
 let motions = [];
 const settle = () => motions.forEach((motion) => motion.finish());
 // 무엇이 보이는지. 이것이 그대로면 숫자만 바뀐 것이라 움직이지 않아요.
-const shape = () => [...document.querySelectorAll('#main [id], .card > *, .more')].map(({ hidden }) => Number(hidden)).join('') + document.querySelectorAll('.list li, [name="floor"]').length + Boolean(state.loan?.allBlocked);
+const shape = () => [...document.querySelectorAll('#main [id], .card > *, .more')].map(({ hidden }) => Number(hidden)).join('') + document.querySelectorAll('.list li, [name="floor"]').length;
 function measure() {
   return new Map([...document.querySelectorAll(BLOCKS)].filter((block) => block.getClientRects().length).map((block) => {
     const { top, height } = block.getBoundingClientRect();
@@ -710,7 +712,7 @@ if ($('#floor-error').textContent) speak('price');
 
 // Enter(휴대폰 자판의 '다음')를 누르면 같은 카드의 다음 칸이나 다음 고르기로 가요.
 function nextInput(input) {
-  const inputs = [...input.closest('.card').querySelectorAll('input')].filter((one) => one.checkVisibility() && one.name !== 'term')
+  const inputs = [...input.closest('.card').querySelectorAll('input')].filter((one) => one.checkVisibility())
     .filter((one, _, all) => one.type === 'text' || one === (all.find((other) => other.name === one.name && other.checked) ?? all.find((other) => other.name === one.name)));
   return inputs[inputs.indexOf(input) + 1];
 }
