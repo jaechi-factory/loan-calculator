@@ -12,6 +12,20 @@ export const PRICES = {
   78: row([116120, 122320, 124850, 126110, 126730], [...FLOORS.slice(0, 4), '21~29층']),
   84: row([127710]),
 };
+// 타입별 시세(만 원)로 보는 최근 실거래가와 거래한 달. 2층 거래는 값이 크게 낮아서 쓰지 않아요. from은 거래를 찾지 못해 대신 본 타입이에요.
+const MARKET = {
+  '59A': { price: 171905, month: '2026년 4월' },
+  '59B': { price: 155000, month: '2026년 2월' },
+  '59C': { price: 155000, month: '2026년 2월', from: '59B' },
+  73: { price: 208067, month: '2026년 4월' },
+  78: { price: 203000, month: '2026년 2월' },
+  84: { price: 216000, month: '2026년 4월' },
+};
+// 타입 → 시세와 그 70%(만 원 아래 버림), 원 단위. 직접 입력이면 null이에요.
+export function marketOf(type) {
+  const deal = MARKET[type];
+  return deal ? { type, ...deal, price: toWon(deal.price), limit: toWon(Math.floor((deal.price * 7) / 10)) } : null;
+}
 export const DIRECT = 'direct'; // 표에 없어서 분양가를 직접 넣는 사람의 타입
 export const listPrice = ({ type, floor }) => PRICES[type]?.[floor];
 
@@ -118,9 +132,10 @@ export function evaluate(answers) {
   const ready = answers.opened === 3 && missing.every((card) => !Object.keys(card).length);
   const income = (fields.income.value ?? 0) + (couple ? fields.spouseIncome.value ?? 0 : 0);
   const remaining = has('price') && has('deposit') ? fields.price.value - fields.deposit.value : null;
-  // 최대 빌릴 수 있는 돈의 천장. 분양가로 바꾸려면 이 줄만 { name: '분양가', amount: fields.price.value }로 바꿔요.
-  const ceiling = { name: '앞으로 내야 할 돈', amount: remaining };
-  const state = { fields, missing: Object.assign({}, ...missing.slice(0, answers.opened + 1)), remaining, ceiling, noIncome: ready && income === 0, max: null, loan: null };
+  const market = marketOf(answers.type);
+  // 최대 빌릴 수 있는 돈의 천장: 앞으로 내야 할 돈과 시세의 70% 가운데 작은 금액
+  const ceiling = market && market.limit < remaining ? { name: '시세의 70%', amount: market.limit } : { name: '앞으로 내야 할 돈', amount: remaining };
+  const state = { fields, missing: Object.assign({}, ...missing.slice(0, answers.opened + 1)), remaining, market, ceiling, noIncome: ready && income === 0, max: null, loan: null };
   if (!ready || income === 0) return state;
 
   const rate = fields.rate.value;

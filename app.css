@@ -89,7 +89,7 @@ main { box-sizing: border-box; max-width: calc(600px + 2 * var(--seed-dimension-
 .lender-title { display: flex; justify-content: space-between; gap: 12px; font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); margin-bottom: var(--seed-dimension-x1); }
 .lender-title b { font-weight: var(--seed-font-weight-bold); }
 .lender-title span { color: var(--seed-color-fg-neutral-muted); }
-.lender + .note { margin-top: var(--seed-dimension-x3); }
+#max-cases .note { margin-top: var(--seed-dimension-x3); }
 .seed-accordion__header { margin: 0; }
 .seed-accordion__content[data-state="open"] { height: auto; }
 .basis { margin-top: var(--seed-dimension-x1); }

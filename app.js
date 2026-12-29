@@ -20,6 +20,8 @@ const QUESTIONS = {
 };
 const RATE_DESC = `처음에는 ${RATE}%로 계산해요. 은행에서 안내받은 금리가 있으면 바꿔 주세요.`;
 const PRICE_DESC = '입주자모집공고의 분양가예요. 발코니 확장비와 옵션은 들어 있지 않아요.';
+const CAVEAT = '은행은 시세·감정가의 70%까지만 빌려주고 내부 기준도 봐요.';
+const CAVEAT_MARKET = '은행이 보는 시세·감정가는 최근 실거래가와 다를 수 있고, 은행은 내부 기준도 봐요.';
 const CHOICES = ['type', 'floor', 'spouse', 'debt']; // 골라서 답하는 질문
 const KINDS = {
   creditBullet: { name: '신용대출 · 만기에 한 번에 갚음', desc: '이자만 내다가 만기에 원금을 한 번에 갚는 신용대출이에요.' },
@@ -197,7 +199,10 @@ function renderResults() {
   if (remaining !== null) $('#remaining b').textContent = money(remaining);
   $('#no-income').hidden = !state.noIncome;
   $('#max').hidden = !max;
-  if (max) setHtml($('#max-cases'), maxHtml());
+  if (max) {
+    setHtml($('#max-cases'), maxHtml());
+    $('#caveat').textContent = state.market ? CAVEAT_MARKET : CAVEAT;
+  }
   $('#loan-result').hidden = !loan;
   if (loan) {
     setHtml($('#own'), ownHtml());
@@ -221,13 +226,18 @@ function summary() {
   return [`${amount} 빌리면`, `첫 달에 ${range(first)}을 내요.${blocked}`];
 }
 function maxHtml() {
-  const { ceiling, max: { cases, less } } = state;
+  const { remaining, market, ceiling, max: { cases, less } } = state;
   const capped = cases.filter(({ byIncome, max }) => byIncome > max);
   const cell = ({ years, byIncome, max }) => `<div class="cell"><span class="k">${years}년 만기</span><span class="v">${money(max)}</span>${byIncome > max ? `<span class="n">${ceiling.name}까지예요</span>` : ''}</div>`;
   const lender = (sector, name, limit) => `<div class="lender"><div class="lender-title"><b>${name}</b><span>DSR ${limit}%까지</span></div><div class="two">${cases.filter((one) => one.sector === sector).map(cell).join('')}</div></div>`;
+  const byMarket = capped.length > 0 && ceiling.amount < remaining; // 시세 때문에 줄었으면 시세와 까닭을 한 문단으로 알려요
+  const cappedText = capped.length ? `${josa(capped.map(({ name }) => name).join(', '), '은', '는')} 소득으로는 ${capped.length === 1 ? `${money(capped[0].byIncome)}까지 되지만` : '더 빌릴 수 있지만'}, ${ceiling.name}${byMarket ? '인' : ''} ${money(ceiling.amount)}까지만 빌려요.` : '';
+  const lowFloor = answers.floor === '2층' && '2층은 시세가 더 낮을 수 있어서, 은행에서는 이 계산보다 적게 빌려줄 수 있어요.';
+  const effect = [byMarket && cappedText, lowFloor || (!byMarket && market && `시세의 70%는 ${money(market.limit)}이라 시세 때문에 최대 금액이 줄지는 않아요.`)].filter(Boolean).join(' ');
+  const marketText = market && `${market.from ? `${market.type} 타입은 실거래가를 찾지 못해서, 면적이 거의 같은 ${market.from} 타입의 2층을 뺀` : `2층을 뺀 ${market.type} 타입의`} 최근 실거래가 ${money(market.price)}(${market.month})을 시세로 봤어요. ${effect}`;
   return `${less.length ? `<p class="debt-line">갚고 있는 대출 때문에 최대 빌릴 수 있는 돈이 <b>${range(less)}</b> 줄었어요.</p>` : ''}
     ${lender('bank', '1금융(은행)', 40)}${lender('nonbank', '2금융(저축은행·보험사 등)', 50)}
-    ${capped.length ? `<p class="note">${josa(capped.map(({ name }) => name).join(', '), '은', '는')} 소득으로는 ${capped.length === 1 ? `${money(capped[0].byIncome)}까지 되지만` : '더 빌릴 수 있지만'}, ${ceiling.name} ${money(ceiling.amount)}까지만 빌려요.</p>` : ''}`;
+    ${cappedText && !byMarket ? `<p class="note">${cappedText}</p>` : ''}${market ? `<p class="note">${marketText}</p>` : ''}`;
 }
 function ownHtml() {
   const { max: { top }, loan } = state;
