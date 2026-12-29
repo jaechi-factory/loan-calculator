@@ -163,14 +163,14 @@ main:not(:has(:is(input, button):focus-visible)) [data-turn] .seed-text-input__r
 .chart path { fill: none; stroke-width: 2.5; }
 .chart .equalPrincipal { stroke: var(--seed-color-palette-carrot-700); }
 .chart .equalPayment { stroke: var(--seed-color-palette-blue-700); stroke-dasharray: 6 4; }
-.tbl-wrap { max-height: 480px; overflow: auto; overflow-anchor: none; margin-top: var(--seed-dimension-x4); border: 1px solid var(--seed-color-stroke-neutral-muted); border-radius: var(--seed-radius-r2); background: var(--seed-color-bg-layer-default); }
+.tbl-wrap { max-height: 480px; overflow: auto; overflow-anchor: none; margin-top: var(--seed-dimension-x4); box-shadow: 0 0 0 1px var(--seed-color-stroke-neutral-muted); border-radius: var(--seed-radius-r2); background: var(--seed-color-bg-layer-default); } /* 선은 바깥에 그려요. border면 1.25·1.5배 화면에서 왼쪽 끝에 숫자가 비쳐요 */
 .tbl { border-collapse: separate; border-spacing: 0; font-size: var(--seed-font-size-t3); line-height: var(--seed-line-height-t3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl th, .tbl td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--seed-color-stroke-neutral-muted); background: var(--seed-color-bg-layer-default); font-weight: inherit; }
 .tbl thead th { position: sticky; z-index: 2; background: var(--seed-color-bg-neutral-weak); font-weight: var(--seed-font-weight-medium); color: var(--seed-color-fg-neutral-muted); }
-.tbl thead tr:first-child th { top: 0; }
-.tbl thead tr:nth-child(2) th { top: calc(var(--seed-line-height-t3) + 17px); }
-.tbl tr > :first-child:not(thead tr:nth-child(2) > *) { position: sticky; left: 0; z-index: 1; text-align: left; }
-.tbl thead tr:first-child > :first-child { z-index: 3; }
+.tbl thead tr:first-child th { top: -1px; } /* 붙는 칸의 -1px: 화면 배율에 따라 가장자리 틈으로 숫자가 비치는 것을 막아요 */
+.tbl thead tr:nth-child(2) th { top: calc(var(--seed-line-height-t3) + 16px); }
+.tbl tbody th { position: sticky; left: -1px; z-index: 1; text-align: left; }
+.tbl thead th[rowspan] { left: -1px; z-index: 3; text-align: left; } /* 왼쪽 위 연차 칸: 어느 쪽으로 밀어도 맨 위 */
 .tbl thead th.grp { text-align: center; color: var(--seed-color-fg-neutral); font-weight: var(--seed-font-weight-bold); }
 .tbl tbody th:has(.yr) { padding: 0; }
 .tbl .yr { width: 100%; min-height: 44px; padding: 0 10px; background: none; border: 0; font: inherit; color: inherit; font-weight: var(--seed-font-weight-bold); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
