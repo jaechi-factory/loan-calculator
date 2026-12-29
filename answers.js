@@ -80,7 +80,24 @@ export const DEBT_FIELDS = {
   annualPayment: { label: '1년에 갚는 원금과 이자', suffix: '만 원', read: (text) => readMoney(text, '600만 원이면 600이에요.') },
 };
 export const debtFields = (type) => Object.keys(DEBT_RULES[type]);
-// 대출 한 건 { who, type, texts } → calc.js에 넣는 모양. 빈칸이나 틀린 값이 있으면 null이에요.
+// 사람들이 부르는 대출 이름 → 계산 방식. 신용대출만 갚는 방식에 따라 둘로 나뉘어요.
+export const DEBT_NAMES = {
+  신용대출: ['creditBullet', 'creditInstallment'],
+  마이너스통장: ['overdraft'],
+  전세자금대출: ['interestOnly'],
+  예적금담보대출: ['interestOnly'],
+  보험약관대출: ['interestOnly'],
+  '자동차 할부·리스': ['monthly'],
+  학자금대출: ['monthly'],
+  '다른 주택담보대출': ['monthly'],
+  '카드론·그 밖의 대출': ['other'],
+};
+// 저장된 이름이 계산 방식과 맞으면 그대로, 없으면 하나뿐인 이름. 10판까지 넣은 대출처럼 어느 이름인지 모르면 null이에요.
+function nameOfDebt({ name, type }) {
+  const names = Object.keys(DEBT_NAMES).filter((one) => DEBT_NAMES[one].includes(type));
+  return names.includes(name) ? name : names.length === 1 ? names[0] : null;
+}
+// 대출 한 건 { who, name, type, texts } → calc.js에 넣는 모양. 빈칸이나 틀린 값이 있으면 null이에요.
 export function readDebt({ type, texts }) {
   const read = debtFields(type).map((field) => [field, DEBT_FIELDS[field].read(texts[field] ?? '').value]);
   return read.some(([, value]) => value === undefined) ? null : { type, ...Object.fromEntries(read) };
@@ -196,7 +213,7 @@ export function restore(text) {
     if (saved.floor !== null && !Object.hasOwn(PRICES[saved.type], saved.floor)) return null;
     Object.assign(answers, { type: saved.type, floor: saved.floor });
     answers.rate ||= RATE;
-    answers.debts = saved.debts.map(({ who, type, texts }) => ({ who, type, texts: Object.fromEntries(debtFields(type).map((field) => [field, String(texts[field])])) }));
+    answers.debts = saved.debts.map(({ who, name, type, texts }) => ({ who, name: nameOfDebt({ name, type }), type, texts: Object.fromEntries(debtFields(type).map((field) => [field, String(texts[field])])) }));
     if (!answers.debts.every((debt) => Object.hasOwn(DEBT_RULES, debt.type) && ['me', 'spouse'].includes(debt.who) && readDebt(debt))) return null;
     if (!Number.isInteger(saved.opened) || saved.opened < 0 || saved.opened > 3) return null;
     answers.opened = saved.opened;

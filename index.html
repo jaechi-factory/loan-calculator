@@ -65,7 +65,6 @@
       <div class="res" id="no-income" hidden><div class="seed-callout__root seed-callout__root--tone_neutral"><div class="seed-callout__content"><span class="seed-callout__title seed-callout__title--tone_neutral">연소득이 0원이라 계산할 수 없어요.</span> <span class="seed-callout__description seed-callout__description--tone_neutral">내 연소득이나 배우자 연소득을 넣어 주세요.</span></div></div></div>
       <div class="res" id="max" role="region" aria-labelledby="max-title" hidden>
         <h3 class="res-title" id="max-title" tabindex="-1">최대 빌릴 수 있는 돈</h3>
-        <p class="fine">DSR은 연소득에서 1년에 갚는 원금과 이자가 차지하는 비율이에요.</p>
         <div id="max-cases"></div>
         <div class="seed-callout__root seed-callout__root--tone_informative"><div class="seed-callout__content"><span class="seed-callout__title seed-callout__title--tone_informative">청약으로 계약했다면 스트레스 DSR 적용 대상이 아니에요.</span> <span class="seed-callout__description seed-callout__description--tone_informative">넣은 금리 그대로 계산했어요.</span></div></div>
         <p class="fine">어림값이고, 최종 금액은 금융사 심사로 정해져요.</p>
@@ -75,7 +74,7 @@
             <span class="seed-accordion__suffixIcon seed-accordion__suffixIcon--size_medium" data-state="closed"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></h4>
           <div class="seed-accordion__content" data-state="closed" id="basis-panel" role="region" aria-labelledby="basis" hidden><div class="basis-body">
             <section><h5>계산 기준</h5><ul class="bullets">
-              <li>빌릴 곳이 은행이면 1금융 줄을 보세요. 40년 만기가 되는지는 은행마다 달라요.</li>
+              <li>빌릴 곳이 은행이면 1금융 금액을 보세요. 40년 만기가 되는지는 은행마다 달라요.</li>
               <li id="market-info" hidden></li>
             </ul></section>
             <section><h5>스트레스 DSR</h5><ul class="bullets">
@@ -123,18 +122,16 @@
   <form class="seed-bottom-sheet__content" data-state="open" novalidate>
     <div class="seed-bottom-sheet__header seed-bottom-sheet__header--headerAlign_left"><h2 class="seed-bottom-sheet__title seed-bottom-sheet__title--headerAlign_left" id="debt-title"></h2></div>
     <button type="button" class="seed-bottom-sheet__closeButton" data-close aria-label="닫기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-    <div class="seed-bottom-sheet__body sheet-body" id="debt-kinds">
-      <p class="desc" id="kinds-desc">어떤 대출인가요? 고르면 그 대출에 필요한 값만 물어요.</p>
-      <div class="seed-select-box-group" role="radiogroup" aria-label="대출 종류" aria-describedby="kinds-desc"></div>
+    <div class="seed-bottom-sheet__body sheet-body">
+      <span id="kind-label" hidden>대출 종류</span>
+      <div data-choice="kind"></div>
+      <div id="debt-values">
+        <div class="seed-field__root" id="repay"><div class="seed-field__header"><span class="seed-field-label__root seed-field-label__root--weight_medium" id="repay-label">갚는 방식</span></div><div data-choice="repay"></div></div>
+        <div id="debt-fields"></div>
+        <div class="seed-callout__root seed-callout__root--tone_neutral" id="kind-notice"><div class="seed-callout__content"><span class="seed-callout__description seed-callout__description--tone_neutral"></span></div></div>
+      </div>
     </div>
-    <div class="seed-bottom-sheet__body sheet-body" id="debt-values">
-      <div class="kind-row"><div><span class="seed-field-label__root seed-field-label__root--weight_medium">대출 종류</span><p class="kind-name" id="kind-name"></p><p class="desc" id="kind-desc"></p></div>
-        <button type="button" id="kind-change" aria-label="대출 종류 바꾸기" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_small seed-action-button--layout_withText seed-action-button--size_small-layout_withText">바꾸기</button></div>
-      <div id="debt-fields"></div>
-      <div class="seed-callout__root seed-callout__root--tone_warning" id="kind-warning"><div class="seed-callout__content"><span class="seed-callout__description seed-callout__description--tone_warning"></span></div></div>
-      <div class="seed-callout__root seed-callout__root--tone_neutral" id="debt-preview"><div class="seed-callout__content"><span class="seed-callout__description seed-callout__description--tone_neutral"></span></div></div>
-    </div>
-    <div class="seed-bottom-sheet__footer" id="debt-footer"><div class="btn-row">
+    <div class="seed-bottom-sheet__footer"><div class="btn-row">
       <button type="button" id="debt-remove" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">빼기</button>
       <button id="debt-submit" class="seed-action-button seed-action-button--variant_neutralSolid seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText"></button>
     </div></div>

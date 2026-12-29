@@ -1,6 +1,6 @@
 // 화면: 답을 받고 결과를 그려요. 답을 읽고 계산하는 일은 answers.js가 해요. 바뀐 곳만 바꿔서 초점과 커서가 그대로 남아요.
 import { byYear } from './calc.js';
-import { DEBT_FIELDS, PRICES, RATE, blankAnswers, debtFields, debtYearly, evaluate, josa, listPrice, money, range, readDebt, restore } from './answers.js';
+import { DEBT_FIELDS, DEBT_NAMES, PRICES, RATE, blankAnswers, debtFields, debtYearly, evaluate, josa, listPrice, money, range, readDebt, restore } from './answers.js';
 
 const $ = (selector) => document.querySelector(selector);
 const icon = (path, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
@@ -21,14 +21,18 @@ const QUESTIONS = {
 const RATE_DESC = `${RATE}%를 먼저 넣어 뒀어요. 안내받은 금리로 바꿔 보세요.`;
 const PRICE_DESC = '공고 분양가예요. 발코니 확장비와 옵션은 빠져 있어요.';
 const CHOICES = ['floor', 'spouse', 'debt']; // 골라서 답하는 질문. 타입은 늘 골라져 있어요
-const KINDS = {
-  creditBullet: { name: '신용대출 · 만기에 한 번에 갚음', desc: '이자만 내다가 만기에 원금을 한 번에 갚는 신용대출이에요.' },
-  creditInstallment: { name: '신용대출 · 매달 나눠 갚음', desc: '매달 원금과 이자를 함께 갚는 신용대출이에요.' },
-  overdraft: { name: '마이너스통장', desc: '한도 안에서 필요할 때 꺼내 쓰는 대출이에요.', warning: '쓴 돈이 아니라 한도 전체를 빌린 것으로 계산해요. 쓰지 않아도 최대 빌릴 수 있는 돈이 줄어요.' },
-  interestOnly: { name: '전세자금·예적금담보·보험약관대출', desc: '원금은 빼고 이자만 갚는 돈으로 계산해요.', warning: '지금 사는 집의 전세자금대출은 입주하면서 갚을 예정이어도, 대출 심사 때 남아 있으면 이자가 계산에 들어갈 수 있어요.' },
-  monthly: { name: '매달 갚는 대출', desc: '자동차 할부·리스, 학자금대출, 나눠 갚는 다른 주택담보대출이에요.' },
-  other: { name: '그 밖의 대출', desc: '카드론처럼 위에 없는 대출이에요.', warning: '만기에 한 번에 갚는 담보대출처럼 은행이 원금을 여러 해로 나눠 잡는 대출은, 실제로 낸 돈 말고 은행에 물어본 1년 금액을 넣어 주세요.' },
+// 넣는 값이나 결과가 달라지는 대출에만 있는 안내
+const NOTICES = {
+  마이너스통장: '쓰지 않은 돈까지 한도 전체를 빌린 것으로 계산해요.',
+  전세자금대출: '원금은 빼고 이자만 계산해요. 입주하면서 갚을 예정이어도 대출 심사 때 남아 있으면 이자가 들어갈 수 있어요.',
+  예적금담보대출: '원금은 빼고 이자만 계산해요.',
+  보험약관대출: '원금은 빼고 이자만 계산해요.',
+  '다른 주택담보대출': "만기에 한 번에 갚는 대출이면 '카드론·그 밖의 대출'에 넣어 주세요.",
+  '카드론·그 밖의 대출': '만기에 한 번에 갚는 담보대출은 은행에 물어본 1년 금액을 넣어 주세요.',
 };
+// 10판까지 넣은 대출은 어느 이름인지 몰라서 그때 이름으로 보여요
+const OLD_NAMES = { interestOnly: '전세자금·예적금담보·보험약관대출', monthly: '매달 갚는 대출' };
+const debtName = ({ name, type }) => name ?? OLD_NAMES[type];
 const WHO = { me: '내 대출', spouse: '배우자 대출' };
 
 /* ── 상태 ── */
@@ -103,7 +107,7 @@ function groupDigits(input) {
 
 // 하나 고르기. segment는 SEED SegmentedControl, box는 SEED SelectBox 모양이에요.
 const segment = (name, value, text) => `<label class="seed-segmented-control__item"><input class="sr" type="radio" name="${name}" value="${value}">${text}</label>`;
-const box = (name, value, text) => `<label class="seed-select-box__root"><input class="sr" type="radio" name="${name}" value="${value}"><span class="seed-select-box__label">${text}</span></label>`;
+const box = (name, value, text) => `<label class="seed-select-box__root"><input class="sr" type="radio" name="${name}" value="${value}"><span class="seed-select-box__label" data-text="${text}">${text}</span></label>`;
 function mountChoice(name, labelId, className, html, onChange) {
   const root = $(`[data-choice="${name}"]`);
   root.className = className;
@@ -190,14 +194,14 @@ function debtDetail(debt) {
   if (debt.type === 'overdraft') return `한도 ${amount('limit')} · 연 ${texts.rate}% · ${yearly}`;
   if (debt.type === 'monthly') return `매달 ${amount('monthlyPayment')} · 남은 ${texts.monthsLeft}개월 · ${yearly}`;
   if (debt.type === 'other') return yearly;
-  return `남은 ${amount('balance')} · 연 ${texts.rate}% · ${debt.type === 'creditInstallment' ? `${texts.termYears}년 · ` : ''}${yearly}`;
+  return `남은 ${amount('balance')} · 연 ${texts.rate}% · ${{ creditBullet: '만기에 한 번에 · ', creditInstallment: `매달 나눠서 ${texts.termYears}년 · ` }[debt.type] ?? ''}${yearly}`;
 }
 function debtsHtml(who) {
   const items = answers.debts.map((debt, index) => ({ debt, index })).filter(({ debt }) => debt.who === who);
   const title = `<div class="seed-list-header seed-list-header--variant_boldSolid"><span>${WHO[who]}</span>${items.length ? button('넣기', 'small', `data-add="${who}" aria-label="${WHO[who]} 넣기"`) : ''}</div>`;
   if (!items.length) return `${title}<div class="add-wide">${button(`${WHO[who]} 넣기`, 'large', `data-add="${who}"`)}</div>`;
   return `${title}<ul class="list">${items.map(({ debt, index }) => `<li><button type="button" class="seed-list-item__root" data-debt="${index}">
-    <span class="seed-list-item__content"><span class="seed-list-item__title">${KINDS[debt.type].name}</span><span class="seed-list-item__detail">${debtDetail(debt)}</span></span>
+    <span class="seed-list-item__content"><span class="seed-list-item__title">${debtName(debt)}</span><span class="seed-list-item__detail">${debtDetail(debt)}</span></span>
     <span class="seed-list-item__suffix">${RIGHT}<span class="sr">고치기</span></span></button></li>`).join('')}</ul>`;
 }
 
@@ -231,17 +235,23 @@ function summary() {
   const blocked = loan.blocked.length ? ` ${josa(loan.blocked.join(', '), '은', '는')} 빌릴 수 없어요.` : '';
   return [`${amount} 빌리면`, `첫 달에 ${range(first)}을 내요.${blocked}`];
 }
+const LENDERS = [['bank', '1금융', '은행', 40], ['nonbank', '2금융', '저축은행·보험사 등', 50]];
 function maxHtml() {
   const { remaining, market, ceiling, max: { cases, less } } = state;
   const capped = cases.filter(({ byIncome, max }) => byIncome > max);
-  const cell = ({ years, byIncome, max }) => `<div class="cell"><span class="k">${years}년 만기</span><span class="v">${money(max)}</span>${byIncome > max && capped.length < cases.length ? `<span class="n">${ceiling.name}까지</span>` : ''}</div>`;
-  const lender = (sector, name, limit) => `<div class="lender"><div class="lender-title"><b>${name}</b><span>DSR ${limit}%까지</span></div><div class="two">${cases.filter((one) => one.sector === sector).map(cell).join('')}</div></div>`;
+  // 금융사마다 카드 하나, 만기마다 한 줄. 금액이 같아도 모양은 늘 같아요.
+  const lender = ([sector, name, who, limit]) => `<div class="lender"><div class="lender-title"><h4><b>${name}</b> <span>${who}</span></h4><span class="limit">DSR ${limit}%까지</span></div>
+    <dl>${cases.filter((one) => one.sector === sector).map(({ years, max }) => `<div><dt>${years}년 만기</dt><dd>${money(max)}</dd></div>`).join('')}</dl></div>`;
+  const cappedNames = LENDERS.flatMap(([sector, name]) => {
+    const own = capped.filter((one) => one.sector === sector);
+    return own.length === 2 ? name : own.map((one) => one.name);
+  });
   const byMarket = capped.length > 0 && ceiling.amount < remaining;
   const deal = `${market.from ? `${market.type} 타입은 실거래가를 찾지 못해서, 면적이 거의 같은 ${market.from} 타입에서 2층을 뺀` : `2층을 뺀 ${market.type} 타입의`} 최근 실거래가 ${money(market.price)}(${market.month})을 시세로 봤어요.`;
   // 내 금액이 줄어든 까닭만 펼친 채로 보여요. 해당할 때만 있어요.
   const reasons = [
     less.length && `갚고 있는 대출 때문에 최대 금액이 <b class="minus">${range(less)}</b> 줄었어요.`,
-    capped.length && `${capped.length === cases.length ? '네 경우 모두' : josa(capped.map(({ name }) => name).join(', '), '은', '는')} 소득으로는 ${capped.length === 1 ? `${money(capped[0].byIncome)}까지 되지만` : '더 빌릴 수 있지만'}, ${ceiling.name}${byMarket ? '인' : ''} ${money(ceiling.amount)}까지만 빌릴 수 있어요.`,
+    capped.length && `${capped.length === cases.length ? '' : `${josa(cappedNames.join(', '), '은', '는')} `}소득으로는 ${capped.length === 1 ? `${money(capped[0].byIncome)}까지 되지만` : '더 빌릴 수 있지만'}, ${ceiling.name}${byMarket ? '인' : ''} ${money(ceiling.amount)}까지만 빌릴 수 있어요.`,
     byMarket && deal,
   ].filter(Boolean);
   // 시세로 줄지 않았으면 시세 이야기는 계산 기준에 접어 둬요
@@ -249,7 +259,8 @@ function maxHtml() {
   info.hidden = byMarket;
   if (!byMarket) info.textContent = answers.floor === '2층' ? deal : `${deal} 시세의 70%는 ${money(market.limit)}이고, 시세 때문에 줄어든 금액은 없어요.`;
   const lowFloor = answers.floor === '2층' ? `<div class="seed-callout__root seed-callout__root--tone_warning"><div class="seed-callout__content"><span class="seed-callout__description seed-callout__description--tone_warning">2층은 시세가 더 낮을 수 있어서, 은행에서는 이 계산보다 적게 빌려줄 수 있어요.</span></div></div>` : '';
-  return `${lender('bank', '1금융(은행)', 40)}${lender('nonbank', '2금융(저축은행·보험사 등)', 50)}
+  return `<div class="lenders">${LENDERS.map(lender).join('')}</div>
+    <p class="fine">DSR은 연소득에서 1년에 갚는 원금과 이자가 차지하는 비율이에요.</p>
     ${reasons.length ? `<ul class="bullets reasons">${reasons.map((one) => `<li>${one}</li>`).join('')}</ul>` : ''}${lowFloor}`;
 }
 function ownHtml() {
@@ -515,48 +526,58 @@ function openDialog(selector) {
 }
 
 /* ── 대출 넣기·고치기 시트 ── */
-let draft; // { who, type, texts, index } index는 고치는 대출의 자리, 새로 넣을 때는 null
+let draft; // { who, name, type, texts, index } index는 고치는 대출의 자리, 새로 넣을 때는 null
 const draftFields = () => debtFields(draft.type);
+const draftInputs = () => draftFields().map((field) => $('#debt-' + field));
 
 function openDebt(who, index, opener) {
-  draft = index === null ? { who, type: null, texts: {}, index } : { ...structuredClone(answers.debts[index]), index };
+  draft = index === null ? { who, name: '신용대출', type: 'creditBullet', texts: {}, index } : { ...structuredClone(answers.debts[index]), index };
   returnTo = () => opener;
   $('#debt-title').textContent = `${WHO[who]} ${index === null ? '넣기' : '고치기'}`;
   $('#debt-submit').textContent = index === null ? '넣기' : '고치기';
   $('#debt-remove').hidden = index === null;
-  openDialog('#debt-sheet');
-  if (index === null) showKinds();
-  else showValues();
-}
-function showStep(kinds) {
-  $('#debt-kinds').hidden = !kinds;
-  $('#debt-values').hidden = $('#debt-footer').hidden = kinds;
-}
-function focusKind(kind) {
-  for (const option of document.querySelectorAll('[data-kind]')) option.tabIndex = option === kind ? 0 : -1;
-  kind.focus();
-}
-function showKinds() {
-  showStep(true);
-  focusKind($(`[data-kind="${draft.type ?? 'creditBullet'}"]`));
-}
-function showValues() {
-  const { name, desc, warning } = KINDS[draft.type];
-  showStep(false);
-  $('#kind-name').textContent = name;
-  $('#kind-desc').textContent = desc;
-  $('#kind-warning').hidden = !warning;
-  $('#kind-warning span').textContent = warning ?? '';
-  $('#debt-fields').classList.toggle('pair', draft.type === 'monthly');
-  $('#debt-fields').innerHTML = draftFields().map((field, i, all) => fieldHtml('debt-' + field, { ...DEBT_FIELDS[field], hint: i === all.length - 1 ? 'done' : 'next' })).join('');
-  for (const field of draftFields()) {
+  for (const [field, { suffix }] of Object.entries(DEBT_FIELDS)) {
     const input = $('#debt-' + field);
     input.value = draft.texts[field] ?? '';
-    if (DEBT_FIELDS[field].suffix === '만 원') groupDigits(input);
+    if (suffix === '만 원') groupDigits(input);
   }
-  checkDraft();
-  $('#debt-fields input').focus();
+  setChoice('repay', draft.type === 'creditInstallment' ? draft.type : 'creditBullet');
+  openDialog('#debt-sheet');
+  fitSheet();
+  $('#debt-sheet .sheet-body').scrollTop = 0;
+  ($('[name="kind"]:checked') ?? $('[name="kind"]')).focus();
 }
+function showFields(name, type) {
+  $('#repay').hidden = name !== '신용대출';
+  for (const field of Object.keys(DEBT_FIELDS)) $('#debt-' + field).closest('.seed-field__root').hidden = !debtFields(type).includes(field);
+  $('#kind-notice').hidden = !NOTICES[name];
+  $('#kind-notice span').textContent = NOTICES[name] ?? '';
+}
+function showDraft() {
+  setChoice('kind', draft.name);
+  showFields(draft.name, draft.type);
+  draftInputs().forEach((input, i, all) => { input.enterKeyHint = i === all.length - 1 ? 'done' : 'next'; });
+  checkDraft();
+}
+// 칸 자리를 가장 큰 대출만큼 비워 둬요. 다른 칩을 골라도 창 높이가 같아서 칩이 제자리에 있어요
+function fitSheet() {
+  const values = $('#debt-values');
+  const focused = document.activeElement; // 재는 동안 칸이 숨으면 초점을 잃어요
+  values.style.minHeight = '';
+  const heights = Object.entries(DEBT_NAMES).map(([name, [type]]) => {
+    showFields(name, type);
+    return values.getBoundingClientRect().height;
+  });
+  values.style.minHeight = `${Math.max(...heights)}px`;
+  showDraft();
+  focused.focus();
+}
+function chooseDraft(changes) {
+  Object.assign(draft, changes); // 이름이 같은 칸의 값은 남아 있어요
+  showDraft();
+  if (tapped) focusBlank();
+}
+const focusBlank = () => draftInputs().find((input) => !input.value)?.focus();
 // 틀린 값은 바로, 빈칸은 넣기를 누른 뒤에 알려요.
 function checkDraft(submitted = false) {
   for (const field of draftFields()) {
@@ -564,17 +585,13 @@ function checkDraft(submitted = false) {
     const { value, error, empty } = read($('#debt-' + field).value);
     describe('debt-' + field, error ?? (submitted && empty ? `${josa(label, '을', '를')} 넣어 주세요.` : ''), value !== undefined && suffix === '만 원' ? money(value) : '');
   }
-  const ready = readDebt(draft);
-  $('#debt-preview').hidden = !ready;
-  if (ready) $('#debt-preview span').textContent = `${['creditBullet', 'overdraft'].includes(draft.type) ? '원금을 5년에 나눠 갚는 것으로 보고, ' : ''}1년에 ${money(debtYearly(draft))}을 갚는다고 계산해요.`;
 }
 function submitDebt(event) {
   event.preventDefault();
-  if (!draft.type) return;
   checkDraft(true);
-  if (!readDebt(draft)) return $('#debt-fields [aria-invalid]').focus();
-  const { who, type, index } = draft;
-  const debt = { who, type, texts: Object.fromEntries(draftFields().map((field) => [field, draft.texts[field].replace(/[,\s]|\.$/g, '')])) };
+  if (!readDebt(draft)) return draftInputs().find((input) => input.matches('[aria-invalid]')).focus();
+  const { who, name, type, index } = draft;
+  const debt = { who, name, type, texts: Object.fromEntries(draftFields().map((field) => [field, draft.texts[field].replace(/[,\s]|\.$/g, '')])) };
   const place = index ?? answers.debts.length;
   answers.debts[place] = debt;
   returnTo = () => $(`[data-debt="${place}"]`);
@@ -587,7 +604,7 @@ function removeDebt() {
   const [debt] = answers.debts.splice(index, 1);
   update();
   speak();
-  showSnackbar(`${josa(KINDS[debt.type].name, '을', '를')} 뺐어요`, () => $(`[data-add="${debt.who}"]`), () => {
+  showSnackbar(`${josa(debtName(debt), '을', '를')} 뺐어요`, () => $(`[data-add="${debt.who}"]`), () => {
     answers.debts.splice(index, 0, debt);
     update(document.body);
     speak();
@@ -651,9 +668,7 @@ function start(revisited) {
 // 초점을 옮기는 키는 움직임을 끝내고 받아요. 브라우저가 지나가는 자리를 보고 화면을 옮기지 않게
 addEventListener('keydown', ({ key }) => { if (key === 'Tab' || key === 'Enter') settle(); }, true);
 for (const [field, question] of Object.entries(QUESTIONS)) $(`[data-field="${field}"]`).innerHTML = fieldHtml(field, question);
-$('#debt-kinds [role="radiogroup"]').innerHTML = Object.entries(KINDS).map(([kind, { name, desc }]) => `<button type="button" class="seed-select-box__root" role="radio" aria-checked="false" data-kind="${kind}">
-  <span class="seed-select-box__trigger seed-select-box__trigger--layout_horizontal"><span class="seed-select-box__content seed-select-box__content--layout_horizontal"><span class="seed-select-box__body"><span class="seed-select-box__label">${name}</span><span class="seed-select-box__description">${desc}</span></span></span>
-  <span class="seed-radiomark__root seed-radiomark__root--size_medium seed-radiomark__root--tone_neutral"><span class="seed-radiomark__icon seed-radiomark__icon--size_medium seed-radiomark__icon--tone_neutral"></span></span></span></button>`).join('');
+$('#debt-fields').innerHTML = Object.entries(DEBT_FIELDS).map(([field, look]) => fieldHtml('debt-' + field, look)).join('');
 const SEGMENT = 'seed-segmented-control__root';
 const noYes = (name) => segment(name, 'no', '없어요') + segment(name, 'yes', '있어요');
 // 타입이나 층을 고르면 공고의 분양가를 채워요. 새 타입에 없는 층이면 층을 다시 골라요.
@@ -675,6 +690,12 @@ mountChoice('debt', 'debt-label', SEGMENT, noYes('debt'), (value, input) => {
   update(input);
   speak();
   if (value === 'yes' && !answers.debts.some(({ who }) => who === 'me' || answers.spouse === 'yes')) openDebt('me', null, input);
+});
+mountChoice('kind', 'kind-label', 'boxes chips', Object.keys(DEBT_NAMES).map((name) => box('kind', name, name)).join(''),
+  (name) => chooseDraft({ name, type: name === '신용대출' ? $('[name="repay"]:checked').value : DEBT_NAMES[name][0] }));
+mountChoice('repay', 'repay-label', SEGMENT, segment('repay', 'creditBullet', '만기에 한 번에') + segment('repay', 'creditInstallment', '매달 나눠서'), (type) => {
+  setChoice('repay', type);
+  chooseDraft({ type });
 });
 mountChoice('term', 'years', SEGMENT, segment('term', 30, '30년 만기') + segment('term', 40, '40년 만기'), (value) => {
   term = Number(value);
@@ -735,35 +756,24 @@ $('#debt-question').addEventListener('click', (event) => {
   if (target?.dataset.add) openDebt(target.dataset.add, null, target);
   else if (target) openDebt(answers.debts[target.dataset.debt].who, Number(target.dataset.debt), target);
 });
-$('#debt-kinds').addEventListener('click', (event) => {
-  const kind = event.target.closest('[data-kind]');
-  if (!kind) return;
-  draft.type = kind.dataset.kind; // 종류를 바꿔도 이름이 같은 칸의 값은 남아 있어요
-  showValues();
-});
-$('#debt-kinds').addEventListener('keydown', (event) => {
-  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-  const kinds = [...document.querySelectorAll('[data-kind]')];
-  const index = kinds.indexOf(event.target);
-  if (!step || index < 0) return;
-  event.preventDefault();
-  focusKind(kinds[(index + step + kinds.length) % kinds.length]);
-});
 $('#debt-fields').addEventListener('input', ({ target }) => {
   const field = target.id.slice('debt-'.length);
   if (DEBT_FIELDS[field].suffix === '만 원') groupDigits(target);
   draft.texts[field] = target.value;
   checkDraft();
 });
-$('#debt-fields').addEventListener('keydown', (event) => {
+$('#debt-values').parentElement.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter') return;
-  const inputs = [...document.querySelectorAll('#debt-fields input')];
+  if (event.target.type === 'radio') { // 고르기에서 Enter를 눌러 빈칸 그대로 넣지 않게
+    event.preventDefault();
+    return focusBlank();
+  }
+  const inputs = draftInputs();
   const next = inputs[inputs.indexOf(event.target) + 1];
   if (!next) return; // 마지막 칸이면 넣기
   event.preventDefault();
   next.focus();
 });
-$('#kind-change').addEventListener('click', showKinds);
 $('#debt-sheet form').addEventListener('submit', submitDebt);
 $('#debt-remove').addEventListener('click', removeDebt);
 
@@ -799,6 +809,7 @@ for (const type of ['focusin', 'focusout']) document.addEventListener(type, ({ t
 addEventListener('scroll', placeMini, { passive: true });
 let width = innerWidth;
 addEventListener('resize', () => {
+  if (innerWidth !== width && $('#debt-sheet').open) fitSheet();
   if (innerWidth !== width) space = 0; // 폭이 바뀌면 빈자리를 줄 높이에 새로 맞춰요. 자판이 열려 높이만 바뀔 때는 그대로 둬요
   width = innerWidth;
   fitSpace();

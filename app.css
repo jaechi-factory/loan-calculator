@@ -14,7 +14,7 @@ main { padding-block: var(--seed-dimension-x3) var(--seed-dimension-x16); }
 .title { margin: 0 0 var(--seed-dimension-x3); font-size: var(--seed-font-size-t9); line-height: var(--seed-line-height-t9); font-weight: var(--seed-font-weight-bold); }
 @media (min-width: 900px) { main { padding-top: var(--seed-dimension-x8); } .title { font-size: var(--seed-font-size-t13); line-height: var(--seed-line-height-t13); } }
 .intro { min-height: 40px; margin-bottom: var(--seed-dimension-x6); } /* 안내와 버튼이 높이를 나눠 써서, 바뀌어도 카드가 밀리지 않아요 */
-.lead, .desc, .q-note, .foot { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-neutral-muted); }
+.lead, .q-note, .foot { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-neutral-muted); }
 .lead-callout { margin-bottom: var(--seed-dimension-x4); background: var(--seed-color-bg-layer-default); }
 
 /* 결과가 화면 밖일 때 붙는 줄: 높이 0인 자리에 겹쳐 띄우고, 제목 위에는 줄 높이만큼 자리를 비워요 */
@@ -61,6 +61,16 @@ main:not(:has(:is(input, button):focus-visible)) [data-turn] .seed-text-input__r
 [data-choice] input { inset: 0; width: 100%; height: 100%; margin: 0; } /* 초점이 갈 때 고르기 칸 전체가 화면에 들어오게 */
 .boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: var(--seed-dimension-x2); }
 .boxes .seed-select-box__root { min-height: 48px; justify-content: center; align-items: center; }
+/* 고른 상자: 타입, 층, 대출 이름이 함께 써요. 굵어져도 폭이 그대로이게 굵은 글자만큼 미리 비워 둬요 */
+.boxes .seed-select-box__root[data-checked] { background: var(--seed-color-bg-informative-weak); }
+.boxes [data-checked] .seed-select-box__label { color: var(--seed-color-palette-blue-800); font-weight: var(--seed-font-weight-bold); }
+.boxes .seed-select-box__label { display: grid; justify-items: center; gap: 0; }
+.boxes .seed-select-box__label::after { content: attr(data-text); height: 0; overflow: hidden; visibility: hidden; font-weight: var(--seed-font-weight-bold); }
+/* 줄 높이에 넣은 금액을 읽어 주는 줄까지 미리 비워 둬서, 값을 넣어도 칩이 움직이지 않아요 */
+#debt-fields { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(calc(var(--seed-line-height-t5) + 52px + var(--seed-line-height-t4) + 2 * var(--seed-dimension-x2)), auto); gap: var(--seed-dimension-x5) var(--seed-dimension-x3); }
+#debt-fields > :last-child { grid-column: 1 / -1; } /* 1년에 갚는 원금과 이자는 혼자 있고 이름이 길어요 */
+.boxes.chips { display: flex; flex-wrap: wrap; }
+.chips .seed-select-box__root { width: auto; min-height: 44px; padding-inline: var(--seed-dimension-x3); }
 .boxes .seed-select-box__root:has(input:focus-visible) { outline-color: var(--seed-color-stroke-focus-ring); }
 .seed-segmented-control__root { width: 100%; }
 .seed-segmented-control__item:has(input:focus-visible) { outline: 2px solid var(--seed-color-stroke-focus-ring); outline-offset: 2px; }
@@ -72,6 +82,7 @@ main:not(:has(:is(input, button):focus-visible)) [data-turn] .seed-text-input__r
 .list { list-style: none; margin: var(--seed-dimension-x1) 0 0; padding: 0; border-top: 1px solid var(--seed-color-stroke-neutral-muted); }
 .list li { border-bottom: 1px solid var(--seed-color-stroke-neutral-muted); }
 .list .seed-list-item__root { width: 100%; background: none; border: 0; text-align: left; font: inherit; cursor: pointer; padding-inline: 0; }
+.list .seed-list-item__title { font-weight: var(--seed-font-weight-bold); }
 .list .seed-list-item__detail { color: var(--seed-color-fg-neutral-muted); font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); }
 
 /* 결과: 질문 바로 아래 회색 덩어리 */
@@ -82,25 +93,29 @@ main:not(:has(:is(input, button):focus-visible)) [data-turn] .seed-text-input__r
 .line b { font-size: var(--seed-font-size-t6); line-height: var(--seed-line-height-t6); font-weight: var(--seed-font-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .note { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-neutral-muted); }
 .fine { margin-top: var(--seed-dimension-x3); font-size: var(--seed-font-size-t3); line-height: var(--seed-line-height-t3); color: var(--seed-color-fg-neutral-muted); }
-.res-title + .fine { margin: calc(-1 * var(--seed-dimension-x3)) 0 var(--seed-dimension-x4); } /* 제목에 붙는 뜻풀이 */
 .res .seed-callout__root, #own .seed-callout__root { margin-top: var(--seed-dimension-x4); }
-.res .seed-callout__root { background: var(--seed-color-bg-layer-default); }
-.res .seed-callout__root--tone_warning { background: var(--seed-color-bg-warning-weak); } /* 2층 경고는 예외 상태라 제 색을 써요 */
+.res .seed-callout__root--tone_neutral { background: var(--seed-color-bg-layer-default); }
 .bullets { margin: 0; padding-left: 1.25em; display: grid; gap: var(--seed-dimension-x1_5); font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); }
 .bullets li::marker { color: var(--seed-color-fg-neutral-muted); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--seed-dimension-x3); }
 .two > * { min-width: 0; }
 .cell { display: grid; gap: 2px; align-content: start; }
-.cell .k, .cell .n { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-neutral-muted); font-variant-numeric: tabular-nums; }
+.cell .n { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-neutral-muted); font-variant-numeric: tabular-nums; }
 .cell .v { font-size: var(--seed-font-size-t6); line-height: var(--seed-line-height-t6); font-weight: var(--seed-font-weight-bold); font-variant-numeric: tabular-nums; }
 
 /* 최대 빌릴 수 있는 돈: 빌리는 곳마다 30년·40년 */
-.reasons { margin-top: var(--seed-dimension-x4); padding-top: var(--seed-dimension-x4); border-top: 1px solid var(--seed-color-stroke-neutral-muted); }
+.reasons { margin-top: var(--seed-dimension-x3); }
 .reasons .minus { color: var(--seed-color-fg-critical-contrast); font-weight: var(--seed-font-weight-bold); }
-.lender + .lender { margin-top: var(--seed-dimension-x4); padding-top: var(--seed-dimension-x4); border-top: 1px solid var(--seed-color-stroke-neutral-muted); }
-.lender-title { display: flex; justify-content: space-between; gap: 12px; font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); margin-bottom: var(--seed-dimension-x1_5); }
-.lender-title b { font-weight: var(--seed-font-weight-bold); }
-.lender-title span { color: var(--seed-color-fg-neutral-muted); }
+.lenders { display: grid; gap: var(--seed-dimension-x3); }
+.lender { padding: var(--seed-dimension-x4); border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-layer-default); }
+.lender-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: var(--seed-dimension-x2); padding-bottom: var(--seed-dimension-x3); border-bottom: 1px solid var(--seed-color-stroke-neutral-muted); font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-neutral-muted); }
+.lender h4 { margin: 0; font: inherit; }
+.lender b { margin-right: var(--seed-dimension-x0_5); font-size: var(--seed-font-size-t5); line-height: var(--seed-line-height-t5); font-weight: var(--seed-font-weight-bold); color: var(--seed-color-fg-neutral); }
+.lender .limit { white-space: nowrap; }
+.lender dl { display: grid; gap: var(--seed-dimension-x2); margin: var(--seed-dimension-x3) 0 0; }
+.lender dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: var(--seed-dimension-x2); }
+.lender dt { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); }
+.lender dd { margin: 0 0 0 auto; font-size: var(--seed-font-size-t7); line-height: var(--seed-line-height-t7); font-weight: var(--seed-font-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .seed-accordion__header { margin: 0; }
 .seed-accordion__content[data-state="open"] { height: auto; }
 .basis { margin-top: var(--seed-dimension-x2); border-top: 1px solid var(--seed-color-stroke-neutral-muted); }
@@ -126,9 +141,11 @@ main:not(:has(:is(input, button):focus-visible)) [data-turn] .seed-text-input__r
 .sw-equalPrincipal { border-color: var(--seed-color-palette-carrot-700); }
 .sw-equalPayment { border-color: var(--seed-color-palette-blue-700); border-top-style: dashed; }
 /* 글자를 크게 키워 두 칸이 좁아지면 30년·40년을 위아래로 쌓고, 숨겨 둔 만기 이름을 보여요 */
-#max-cases, #pay-body { container-type: inline-size; }
-@container (max-width: 316px) { .lender .v { font-size: var(--seed-font-size-t5); line-height: var(--seed-line-height-t5); } } /* 좁은 화면에서도 금액이 한 줄에 */
+#max-cases, #pay-body, #debt-values { container-type: inline-size; }
+@container (min-width: 30rem) { .lenders { grid-template-columns: 1fr 1fr; } .lender-title { flex-direction: column; } } /* 넓으면 두 금융사를 나란히 */
 @container (max-width: 15.9rem) {
+  #debt-fields { grid-template-columns: 1fr; }
+  .lender dd { font-size: var(--seed-font-size-t6); line-height: var(--seed-line-height-t6); } /* 금액이 카드 안에 한 줄로 */
   .two { grid-template-columns: 1fr; }
   .two .term { position: static; display: block; width: auto; height: auto; clip-path: none; font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); font-weight: var(--seed-font-weight-regular); color: var(--seed-color-fg-neutral-muted); }
 }
@@ -176,12 +193,10 @@ dialog::backdrop { background: none; }
 .seed-bottom-sheet__content { width: 100%; max-height: 90%; display: flex; flex-direction: column; }
 .seed-bottom-sheet__body { overflow: auto; }
 @media (min-width: 900px) { .seed-bottom-sheet__positioner { align-items: center; } .seed-bottom-sheet__content { border-radius: var(--seed-radius-r6); max-width: 520px; } .seed-bottom-sheet__content::after { display: none; } }
-.sheet-body, #debt-fields { display: grid; gap: var(--seed-dimension-x5); }
-.sheet-body { padding: 0 var(--seed-dimension-x5) var(--seed-dimension-x2); }
-.sheet-body > *, #debt-fields > * { min-width: 0; }
-.kind-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: var(--seed-dimension-x4); border-bottom: 1px solid var(--seed-color-stroke-neutral-muted); }
-.kind-name { margin: 6px 0 2px; font-size: var(--seed-font-size-t5); line-height: var(--seed-line-height-t5); font-weight: var(--seed-font-weight-bold); }
-#debt-fields.pair { grid-template-columns: 1fr 1fr; gap: var(--seed-dimension-x3); }
+.sheet-body, #debt-values { display: grid; gap: var(--seed-dimension-x5); }
+.sheet-body { padding: var(--seed-dimension-x1) var(--seed-dimension-x5) var(--seed-dimension-x2); } /* 위 여백은 첫 줄 칩의 초점 테두리 자리예요 */
+.sheet-body > *, #debt-values > *, #debt-fields > * { min-width: 0; }
+#debt-values { box-sizing: border-box; align-content: start; padding-top: var(--seed-dimension-x5); border-top: 1px solid var(--seed-color-stroke-neutral-muted); }
 .seed-select-box__root { width: 100%; text-align: left; font: inherit; border: 0; padding: 0; }
 .btn-row { display: flex; gap: var(--seed-dimension-x2); }
 .btn-row > * { flex: 1; }
