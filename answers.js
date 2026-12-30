@@ -70,7 +70,7 @@ function readMonths(text) {
 /* ── 기존 대출 ── */
 // 넣는 값의 이름은 calc.js의 DEBT_RULES와 같아요.
 export const DEBT_FIELDS = {
-  balance: { label: '남은 금액', suffix: '만 원', read: (text) => readMoney(text, '5,000만 원이면 5000이에요.') },
+  balance: { label: '대출 잔액', suffix: '만 원', read: (text) => readMoney(text, '5,000만 원이면 5000이에요.') },
   limit: { label: '한도', suffix: '만 원', read: (text) => readMoney(text, '5,000만 원이면 5000이에요.') },
   rate: { label: '연 금리', suffix: '%', read: readRate },
   termYears: { label: '약정 만기', suffix: '년', read: readTerm },

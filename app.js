@@ -1,6 +1,6 @@
 // 화면: 답을 받고 결과를 그려요. 답을 읽고 계산하는 일은 answers.js가 해요. 바뀐 곳만 바꿔서 초점과 커서가 그대로 남아요.
 import { byYear } from './calc.js';
-import { DEBT_FIELDS, DEBT_NAMES, PRICES, RATE, blankAnswers, debtFields, debtYearly, evaluate, josa, listPrice, money, range, readDebt, restore } from './answers.js';
+import { DEBT_FIELDS, DEBT_NAMES, PRICES, RATE, blankAnswers, debtFields, evaluate, josa, listPrice, money, range, readDebt, restore } from './answers.js?v=19'; // index.html의 판 번호와 함께 올려요
 
 const $ = (selector) => document.querySelector(selector);
 const icon = (path, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
@@ -13,10 +13,10 @@ const NO = icon('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>')
 const QUESTIONS = {
   price: { label: '분양가', suffix: '만 원' },
   deposit: { label: '계약금', suffix: '만 원' },
-  income: { label: '내 연소득', suffix: '만 원', tag: '세금 떼기 전' },
-  spouseIncome: { label: '배우자 연소득', suffix: '만 원', tag: '세금 떼기 전' },
+  income: { label: '내 연소득', suffix: '만 원', tag: '세전' },
+  spouseIncome: { label: '배우자 연소득', suffix: '만 원', tag: '세전' },
   rate: { label: '예상금리', suffix: '%' },
-  loan: { label: '이 중에서 얼마를 대출받을까요?', suffix: '만 원', hint: 'done', action: '<button type="button" id="loan-max" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">전액받기</button>' },
+  loan: { label: '이 중에서 얼마를 대출받을까요?', suffix: '만 원', hint: 'done', action: '<button type="button" id="loan-max" aria-label="최대한도 받기" class="seed-action-button seed-action-button--variant_neutralWeak seed-action-button--size_large seed-action-button--layout_withText seed-action-button--size_large-layout_withText">최대</button>' },
 };
 const RATE_DESC = `${RATE}%를 먼저 넣어 뒀어요. 안내받은 금리로 바꿔 보세요.`;
 const PRICE_DESC = '공고 분양가예요. 발코니 확장비와 옵션은 빠져 있어요.';
@@ -72,7 +72,7 @@ const fieldHtml = (id, { label, suffix, tag, hint = 'next', action }) => {
   const mode = suffix === '%' || suffix === '년' ? 'decimal' : 'numeric';
   const input = `<div class="${look('root')}"><input id="${id}" class="${look('value')}" type="text" inputmode="${mode}" enterkeyhint="${hint}" autocomplete="off"><span class="${look('suffixText')}">${suffix}</span></div>`;
   return `<div class="seed-field__root">
-    <div class="seed-field__header"><label class="seed-field-label__root seed-field-label__root--weight_medium" for="${id}">${label}${tag ? ` <span class="badge">${tag}</span>` : ''}</label></div>
+    <div class="seed-field__header"><label class="seed-field-label__root seed-field-label__root--weight_medium" for="${id}">${label}${tag ? ` <span class="badge badge-positive">${tag}</span>` : ''}</label></div>
     ${action ? `<div class="with-action">${input}${action}</div>` : input}
     <div class="seed-field__footer" id="${id}-desc" hidden><span></span><span class="seed-field__description more"></span></div></div>`;
 };
@@ -189,22 +189,22 @@ function showError(name, message = '') {
   else group?.removeAttribute('aria-describedby');
 }
 
-function debtDetail(debt) {
-  const { texts } = debt;
-  const amount = (field) => money(DEBT_FIELDS[field].read(texts[field]).value);
-  const yearly = `1년에 ${money(debtYearly(debt))}으로 계산`;
-  if (debt.type === 'overdraft') return `한도 ${amount('limit')} · 연 ${texts.rate}% · ${yearly}`;
-  if (debt.type === 'monthly') return `매달 ${amount('monthlyPayment')} · 남은 ${texts.monthsLeft}개월 · ${yearly}`;
-  if (debt.type === 'other') return yearly;
-  return `남은 ${amount('balance')} · 연 ${texts.rate}% · ${{ creditBullet: '만기에 한 번에 · ', creditInstallment: `매달 나눠서 ${texts.termYears}년 · ` }[debt.type] ?? ''}${yearly}`;
+const REPAY = { creditBullet: '만기에 한 번에', creditInstallment: '매달 나눠서' };
+// 대출 한 건에 넣은 값: [이름, 값]
+function debtRows({ type, texts }) {
+  const rows = debtFields(type).map((field) => {
+    const { label, suffix, read } = DEBT_FIELDS[field];
+    return [label, suffix === '만 원' ? money(read(texts[field]).value) : texts[field] + suffix];
+  });
+  return REPAY[type] ? [...rows, ['갚는 방식', REPAY[type]]] : rows;
 }
 function debtsHtml(who) {
   const items = answers.debts.map((debt, index) => ({ debt, index })).filter(({ debt }) => debt.who === who);
   const title = `<div class="seed-list-header seed-list-header--variant_boldSolid"><span>${WHO[who]}</span>${items.length ? button('넣기', 'small', `data-add="${who}" aria-label="${WHO[who]} 넣기"`) : ''}</div>`;
   if (!items.length) return `${title}<div class="add-wide">${button(`${WHO[who]} 넣기`, 'large', `data-add="${who}"`)}</div>`;
-  return `${title}<ul class="list">${items.map(({ debt, index }) => `<li><button type="button" class="seed-list-item__root" data-debt="${index}">
-    <span class="seed-list-item__content"><span class="badge badge-loan">${debtName(debt)}</span><span class="seed-list-item__detail">${debtDetail(debt)}</span></span>
-    <span class="seed-list-item__suffix">${RIGHT}<span class="sr">고치기</span></span></button></li>`).join('')}</ul>`;
+  return `${title}<ul class="list">${items.map(({ debt, index }) => `<li><button type="button" class="lender debt" data-debt="${index}">
+    <span class="lender-title"><b class="debt-name">${debtName(debt)}</b> <span class="debt-edit">수정${RIGHT}</span></span>
+    ${debtRows(debt).map(([name, value]) => `<span class="line"><span>${name}</span> <span>${value}</span></span>`).join(' ')}</button></li>`).join('')}</ul>`;
 }
 
 /* ── 결과 ── */
@@ -493,22 +493,28 @@ function goNext({ clientX, clientY, detail, timeStamp }) {
 
 /* ── 창 ── */
 let returnTo; // 창을 닫으면 초점이 갈 곳을 찾는 함수
+// 대출 상자는 키가 커서 브라우저에 맡기면 화면 가운데로 크게 튀어요. 보일 만큼만 옮겨요
+function focusBack(target) {
+  if (document.activeElement === target || !target?.matches('.debt')) return target?.focus(); // 고치지 않고 닫으면 이미 제자리예요
+  focusInPlace(target);
+  keepInView(target);
+}
 function openDialog(selector) {
   // 스크롤 막대가 사라진 만큼 비워서 뒤 화면이 옆으로 밀리지 않게 해요
   document.documentElement.style.paddingRight = `${innerWidth - document.documentElement.clientWidth}px`;
   $(selector).showModal();
 }
 
-/* ── 대출 넣기·고치기 시트 ── */
-let draft; // { who, name, type, texts, index } index는 고치는 대출의 자리, 새로 넣을 때는 null
+/* ── 대출 넣기·수정 시트 ── */
+let draft; // { who, name, type, texts, index } index는 수정하는 대출의 자리, 새로 넣을 때는 null
 const draftFields = () => debtFields(draft.type);
 const draftInputs = () => draftFields().map((field) => $('#debt-' + field));
 
 function openDebt(who, index, opener) {
   draft = index === null ? { who, name: '신용대출', type: 'creditBullet', texts: {}, index } : { ...structuredClone(answers.debts[index]), index };
   returnTo = () => opener;
-  $('#debt-title').textContent = `${WHO[who]} ${index === null ? '넣기' : '고치기'}`;
-  $('#debt-submit').textContent = index === null ? '넣기' : '고치기';
+  $('#debt-title').textContent = `${WHO[who]} ${index === null ? '넣기' : '수정'}`;
+  $('#debt-submit').textContent = index === null ? '넣기' : '수정';
   $('#debt-remove').hidden = index === null;
   for (const [field, { suffix }] of Object.entries(DEBT_FIELDS)) {
     const input = $('#debt-' + field);
@@ -582,7 +588,7 @@ function removeDebt() {
     answers.debts.splice(index, 0, debt);
     update(document.body);
     speak();
-    $(`[data-debt="${index}"]`).focus();
+    focusBack($(`[data-debt="${index}"]`));
   });
   returnTo = () => $('#undo');
   $('#debt-sheet').close();
@@ -720,7 +726,7 @@ $('#rate').addEventListener('blur', ({ relatedTarget }) => {
   update(relatedTarget ?? document.body);
   speak('rate');
 });
-// 전액받기: 네 금액 중 가장 큰 금액을 손으로 넣은 것처럼 채워요. 초점은 버튼에 둬서 휴대폰 자판이 올라오지 않아요
+// 최대: 네 금액 중 가장 큰 금액을 손으로 넣은 것처럼 채워요. 초점은 버튼에 둬서 휴대폰 자판이 올라오지 않아요
 $('#loan-max').addEventListener('click', ({ currentTarget }) => {
   const { max } = state.max.top;
   answers.loan = $('#loan').value = (max / 10000).toLocaleString('ko-KR');
@@ -765,7 +771,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
   dialog.addEventListener('click', (event) => { if (event.target.closest('[data-close]')) dialog.close(); });
   dialog.addEventListener('close', () => {
     document.documentElement.style.paddingRight = '';
-    returnTo()?.focus();
+    focusBack(returnTo());
   });
   // 뒤 화면은 브라우저가 막아 줘요. Tab이 주소창으로 나가지 않고 창 안에서만 돌게 해요.
   dialog.addEventListener('keydown', (event) => {
