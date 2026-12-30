@@ -7,8 +7,8 @@ const icon = (path, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" ari
 const PLUS = icon('<path d="M12 5v14M5 12h14"/>', 'ico ico-s');
 const DOWN = icon('<path d="m6 9 6 6 6-6"/>');
 const RIGHT = icon('<path d="m9 18 6-6-6-6"/>');
-const YES = icon('<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>', 'ico ico-s');
-const NO = icon('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>', 'ico ico-s');
+const YES = icon('<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>');
+const NO = icon('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>');
 
 const QUESTIONS = {
   price: { label: '분양가', suffix: '만 원' },
@@ -72,7 +72,7 @@ const fieldHtml = (id, { label, suffix, tag, hint = 'next', action }) => {
   const mode = suffix === '%' || suffix === '년' ? 'decimal' : 'numeric';
   const input = `<div class="${look('root')}"><input id="${id}" class="${look('value')}" type="text" inputmode="${mode}" enterkeyhint="${hint}" autocomplete="off"><span class="${look('suffixText')}">${suffix}</span></div>`;
   return `<div class="seed-field__root">
-    <div class="seed-field__header"><label class="seed-field-label__root seed-field-label__root--weight_medium" for="${id}">${label}${tag ? ` <span class="seed-field-label__indicatorText">${tag}</span>` : ''}</label></div>
+    <div class="seed-field__header"><label class="seed-field-label__root seed-field-label__root--weight_medium" for="${id}">${label}${tag ? ` <span class="badge">${tag}</span>` : ''}</label></div>
     ${action ? `<div class="with-action">${input}${action}</div>` : input}
     <div class="seed-field__footer" id="${id}-desc" hidden><span></span><span class="seed-field__description more"></span></div></div>`;
 };
@@ -203,7 +203,7 @@ function debtsHtml(who) {
   const title = `<div class="seed-list-header seed-list-header--variant_boldSolid"><span>${WHO[who]}</span>${items.length ? button('넣기', 'small', `data-add="${who}" aria-label="${WHO[who]} 넣기"`) : ''}</div>`;
   if (!items.length) return `${title}<div class="add-wide">${button(`${WHO[who]} 넣기`, 'large', `data-add="${who}"`)}</div>`;
   return `${title}<ul class="list">${items.map(({ debt, index }) => `<li><button type="button" class="seed-list-item__root" data-debt="${index}">
-    <span class="seed-list-item__content"><span class="seed-list-item__title">${debtName(debt)}</span><span class="seed-list-item__detail">${debtDetail(debt)}</span></span>
+    <span class="seed-list-item__content"><span class="badge badge-loan">${debtName(debt)}</span><span class="seed-list-item__detail">${debtDetail(debt)}</span></span>
     <span class="seed-list-item__suffix">${RIGHT}<span class="sr">고치기</span></span></button></li>`).join('')}</ul>`;
 }
 
@@ -218,7 +218,8 @@ function renderResults() {
   $('#loan-result').hidden = !loan;
   $('#blocked').hidden = !loan?.allBlocked;
   if (loan) {
-    $('#loan-title').textContent = `${josa(money(loan.principal), '을', '를')} 빌리면`;
+    const amount = money(loan.principal);
+    setHtml($('#loan-title'), `<span><span class="amount">${amount}</span>${josa(amount, '을', '를').slice(amount.length)} 빌리면</span>`);
     $('#own').hidden = loan.allBlocked;
     $('#own b').textContent = money(loan.own);
     if (loan.allBlocked) setHtml($('#blocked'), blockedHtml());
@@ -241,7 +242,7 @@ function maxHtml() {
   const { remaining, market, ceiling, max: { cases, less } } = state;
   const capped = cases.filter(({ byIncome, max }) => byIncome > max);
   // 금융사마다 카드 하나, 만기마다 한 줄. 금액이 같아도 모양은 늘 같아요.
-  const lender = ([sector, name, who, limit]) => `<div class="lender"><div class="lender-title"><h4><b>${name}</b> <span>${who}</span></h4><span class="limit">DSR ${limit}%까지</span></div>
+  const lender = ([sector, name, who, limit]) => `<div class="lender"><div class="lender-title"><h4><b class="badge badge-name">${name}</b> <span>${who}</span></h4><span class="badge">DSR ${limit}%까지</span></div>
     <dl>${cases.filter((one) => one.sector === sector).map(({ years, max }) => `<div><dt>${years}년 만기</dt><dd>${money(max)}</dd></div>`).join('')}</dl></div>`;
   const cappedNames = LENDERS.flatMap(([sector, name]) => {
     const own = capped.filter((one) => one.sector === sector);
@@ -269,14 +270,15 @@ function blockedHtml() {
   return `<div class="seed-callout__root seed-callout__root--tone_critical"><div class="seed-callout__content"><span class="seed-callout__title seed-callout__title--tone_critical">${josa(money(loan.principal), '은', '는')} 빌릴 수 없는 금액이에요.</span> <span class="seed-callout__description seed-callout__description--tone_critical">최대 빌릴 수 있는 돈은 ${top.max ? `${money(top.max)}(${top.name})이에요. 이 안에서 금액을 다시 정해 주세요.` : '0원이에요.'}</span></div></div>`;
 }
 function payHtml() {
+  const badge = (tone, mark, text) => `<p class="verdict"><span class="badge badge-${tone}">${mark}<span>${text}</span></span></p>`;
   const verdict = ({ bank, nonbank }) => (nonbank
-    ? `<p class="verdict">${YES}<span>${bank ? '1금융·2금융 모두' : '2금융에서만'} 빌릴 수 있어요</span></p>`
-    : `<p class="verdict no">${NO}<span>1금융·2금융 모두 빌릴 수 없어요</span></p>`);
+    ? badge(bank ? 'positive' : 'warning', YES, `${bank ? '1금융·2금융 모두' : '2금융에서만'} 빌릴 수 있어요`)
+    : badge('critical', NO, '1금융·2금융 모두 빌릴 수 없어요'));
   const name = (method, text) => `<span class="swatch sw-${method}" aria-hidden="true"></span>${text}`;
   const names = [name('equalPayment', '원리금균등'), name('equalPrincipal', '원금균등')];
   // 좁은 화면에서는 '원'을, 글자를 아주 크게 키우면 칸 제목을 눈에만 숨기고 금액 앞의 이름을 보여요
   const row = (title, key, { equalPayment, equalPrincipal }, big = '') => `<tr${big}><th scope="row">${title}</th>${[equalPayment, equalPrincipal].map(({ summary }, i) => `<td><span class="pay-name" aria-hidden="true">${names[i]}</span>${money(summary[key]).replace(/\u00a0?원$/, '<span class="won">$&</span>')}</td>`).join('')}</tr>`;
-  const card = (one) => `<div class="lender"><div class="lender-title"><h4 id="pay-${one.years}"><b>${one.years}년 만기</b></h4><span>DSR ${one.dsr}</span>${verdict(one)}</div>
+  const card = (one) => `<div class="lender"><div class="lender-title"><h4 id="pay-${one.years}"><b class="badge badge-name">${one.years}년 만기</b></h4><span class="badge">DSR ${one.dsr}</span>${verdict(one)}</div>
     <table class="pay-table" aria-labelledby="pay-${one.years}"><thead><tr><td></td>${names.map((text) => `<th scope="col">${text}</th>`).join('')}</tr></thead>
     <tbody>${row('첫 달', 'firstPayment', one, ' class="big"')}${row('마지막 달', 'lastPayment', one, ' class="big"')}${row('총 이자', 'interest', one)}</tbody></table></div>`;
   return `<div class="terms">${state.loan.terms.map(card).join('')}</div>`;
@@ -318,14 +320,16 @@ function drawChart() {
   const svg = $('#chart');
   const { equalPayment, equalPrincipal } = termResult();
   const first = equalPrincipal.summary.firstPayment;
-  const [width, height, left, bottom, top] = [svg.clientWidth, 180, 44, 22, 8];
+  const em = parseFloat(getComputedStyle(svg).fontSize); // 글자를 키우면 눈금 자리도 함께 넓어져요
+  const [width, height, left, right, bottom, top] = [svg.clientWidth, 180, 4 * em, em / 2, 1.3 * em + 6, 8];
   const highest = Math.max(first, equalPayment.summary.firstPayment);
   const last = term * 12 - 1;
-  const x = (month) => left + ((width - left - 4) * month) / last;
+  const x = (month) => left + ((width - left - right) * month) / last;
   const y = (amount) => top + (height - top - bottom) * (1 - amount / (highest * 1.1));
   const line = (method, { rows }) => `<path class="${method}" d="${rows.slice(0, -1).map((row, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(row.payment).toFixed(1)}`).join('')}"/>`;
-  const levels = [0, highest / 2, highest].map((amount) => `<line x1="${left}" x2="${width}" y1="${y(amount)}" y2="${y(amount)}"/><text x="${left - 6}" y="${y(amount) + 4}" text-anchor="end">${amount ? Math.round(amount / 10000).toLocaleString('ko-KR') + '만' : '0'}</text>`).join('');
-  const years = Array.from({ length: term / 10 + 1 }, (_, i) => `<text x="${x(Math.min(last, i * 120))}" y="${height - 4}" text-anchor="middle">${i ? `${i * 10}년` : '시작'}</text>`).join('');
+  const levels = [0, highest / 2, highest].map((amount) => `<line x1="${left}" x2="${width}" y1="${y(amount)}" y2="${y(amount)}"/><text x="${left - 6}" y="${y(amount) + em * 0.3}" text-anchor="end">${amount ? Math.round(amount / 10000).toLocaleString('ko-KR') + '만' : '0'}</text>`).join('');
+  const step = x(120) - x(0) < 2.4 * em ? 20 : 10; // 10년마다 적을 자리가 모자라면 20년마다
+  const years = Array.from({ length: Math.floor(term / step) + 1 }, (_, i) => `<text x="${x(Math.min(last, i * step * 12))}" y="${height - 4}" text-anchor="middle">${i ? `${i * step}년` : '시작'}</text>`).join('');
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('aria-label', `매달 내는 돈 그래프. 원금균등은 첫 달 ${money(first)}에서 마지막 달 ${money(equalPrincipal.summary.lastPayment)}으로 줄고, 원리금균등은 매달 ${money(equalPayment.summary.firstPayment)}으로 같아요.`);
   setHtml(svg, levels + years + line('equalPrincipal', equalPrincipal) + line('equalPayment', equalPayment));
