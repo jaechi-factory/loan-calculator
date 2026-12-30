@@ -225,21 +225,16 @@ function renderResults() {
     setHtml($('#pay-body'), payHtml());
     renderYears();
   }
-  $('#mini').hidden = !max;
-  if (max) {
-    const [lead, result] = summary();
-    setHtml($('#mini-text'), `<span class="seed-page-banner__title seed-page-banner__title--tone_neutral-variant_weak">${lead}</span>&nbsp;<span class="seed-page-banner__description seed-page-banner__description--tone_neutral-variant_weak"><b>${result}</b></span>`);
-  }
 }
-// 맨 위 줄과 화면 읽기 알림이 함께 쓰는 한 문장: [앞부분, 결과]
+// 화면 읽기 알림이 읽어 주는 결과 한 문장
 function summary() {
   const { max, loan } = state;
-  if (!loan) return ['최대 빌릴 수 있는 돈', max.range];
+  if (!loan) return `최대 빌릴 수 있는 돈 ${max.range}`;
   const amount = money(loan.principal);
-  if (loan.allBlocked) return [`${josa(amount, '은', '는')} 빌릴 수 없어요.`, `최대 ${money(max.top.max)}까지예요.`];
+  if (loan.allBlocked) return `${josa(amount, '은', '는')} 빌릴 수 없어요. 최대 ${money(max.top.max)}까지예요.`;
   const first = loan.terms.flatMap(({ equalPayment, equalPrincipal }) => [equalPayment.summary.firstPayment, equalPrincipal.summary.firstPayment]);
   const blocked = loan.blocked.length ? ` ${josa(loan.blocked.join(', '), '은', '는')} 빌릴 수 없어요.` : '';
-  return [`${amount} 빌리면`, `첫 달에 ${range(first)}을 내요.${blocked}`];
+  return `${amount} 빌리면 첫 달에 ${range(first)}을 내요.${blocked}`;
 }
 const LENDERS = [['bank', '1금융', '은행', 40], ['nonbank', '2금융', '저축은행·보험사 등', 50]];
 function maxHtml() {
@@ -336,31 +331,10 @@ function drawChart() {
   setHtml(svg, levels + years + line('equalPrincipal', equalPrincipal) + line('equalPayment', equalPayment));
 }
 
-/* ── 맨 위 결과 줄 ── */
-let space = 0; // 제목 위에 비워 둔 높이
-function fitSpace() {
-  const height = $('#mini').offsetHeight;
-  // 자리를 줄일 때 스크롤로 되돌릴 수 없으면(거의 맨 위) 그대로 둬요. 쓰던 칸이 올라가지 않게
-  if (height >= space || scrollY >= space - height) {
-    space = height;
-    $('#mini-space').style.height = `${space}px`;
-  }
-  // 줄은 넘기는 사이에 켜질 수 있어서, 꺼져 있을 때도 높이만큼 여백을 둬요
-  document.documentElement.style.scrollPaddingTop = `${height + 8}px`;
-}
+/* ── 자리 옮기기 ── */
 const pageTop = (element) => (element ? element.offsetTop + pageTop(element.offsetParent) : 0); // 움직이는 중에도 멈출 자리를 알려 줘요
-function placeMini() {
-  if (!state.max) return;
-  const result = $(state.loan ? '#pay' : '#max');
-  const top = pageTop(result) - scrollY;
-  $('#mini').classList.toggle('on', top + result.offsetHeight < 40 || top > innerHeight - 40);
-}
-// 화면 맨 위로 올려요. 결과 줄이 켜지는 자리면 그 아래로 가요.
-function bringUp(element) {
-  scrollTo(0, pageTop(element) - 8);
-  placeMini();
-  if ($('#mini.on')) scrollBy(0, -$('#mini').offsetHeight);
-}
+// 화면 맨 위로 올려요
+const bringUp = (element) => scrollTo(0, pageTop(element) - 8);
 
 // preventScroll을 쓰면 아이폰이 칸을 자판 위로 올려 주지 않아요. 대신 브라우저가 바로 옮긴 자리만 되돌리고, 옮기는 일은 부르는 쪽이 해요
 function focusInPlace(element) {
@@ -372,7 +346,7 @@ function focusInPlace(element) {
 // 다 보이지 않으면 보일 만큼만 옮겨요. 옮겼으면 true
 function keepInView(block) {
   const top = pageTop(block) - scrollY;
-  const above = top - parseFloat(document.documentElement.style.scrollPaddingTop);
+  const above = top - 8;
   const below = top + block.offsetHeight + 8 - innerHeight;
   const by = above < 0 ? above : Math.min(above, Math.max(0, below));
   scrollBy(0, by);
@@ -445,11 +419,9 @@ function render(anchor) {
   state = evaluate(answers);
   renderQuestions();
   renderResults();
-  fitSpace();
   const after = anchor.getBoundingClientRect();
   if (after.height) scrollBy(0, after.top - before.top);
   main.style.minHeight = `${innerHeight - main.getBoundingClientRect().top}px`;
-  placeMini();
   save();
 }
 const update = (anchor = document.activeElement) => glide(() => render(anchor));
@@ -462,7 +434,7 @@ function speak(field, filled = '') {
     let text = '';
     if (fields[field]?.error) text = fields[field].error;
     else if (field === 'price' || field === 'deposit') text = remaining === null ? $('#floor-error').textContent : `앞으로 내야 할 돈 ${money(remaining)}`;
-    else if (max) text = summary().join(' ');
+    else if (max) text = summary();
     $('#live').textContent = `${filled} ${text}`.trim();
   }, 700);
 }
@@ -655,9 +627,7 @@ function clearAll() {
 }
 function start() {
   for (const field of Object.keys(QUESTIONS)) $('#' + field).value = answers[field];
-  space = 0;
   render(document.body); // 움직임 없이
-  placeMini();
 }
 
 /* ── 시작 ── */
@@ -803,20 +773,16 @@ for (const dialog of document.querySelectorAll('dialog')) {
     (event.shiftKey ? stops.at(-1) : stops[0]).focus();
   });
 }
-$('#basis').addEventListener('click', () => { setOpen('basis', !isOpen('basis')); placeMini(); });
+$('#basis').addEventListener('click', () => { setOpen('basis', !isOpen('basis')); });
 $('#years').addEventListener('click', () => { setOpen('years', !isOpen('years')); renderYears(); });
 $('#rows').addEventListener('click', (event) => { const year = event.target.closest('.yr'); if (year) toggleYear(year); });
 
 // SEED React가 하는 입력칸 초점 표시를 대신해요
 for (const type of ['focusin', 'focusout']) document.addEventListener(type, ({ target }) => target.closest('.seed-text-input__root')?.toggleAttribute('data-focus', type === 'focusin'));
 
-addEventListener('scroll', placeMini, { passive: true });
 let width = innerWidth;
 addEventListener('resize', () => {
   if (innerWidth !== width && $('#debt-sheet').open) fitSheet();
-  if (innerWidth !== width) space = 0; // 폭이 바뀌면 빈자리를 줄 높이에 새로 맞춰요. 자판이 열려 높이만 바뀔 때는 그대로 둬요
   width = innerWidth;
-  fitSpace();
-  placeMini();
   if (state.loan) renderYears();
 });

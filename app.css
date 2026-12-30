@@ -1,5 +1,5 @@
 /* SEED 토큰만 써요. SEED에 맞는 컴포넌트가 없는 것(카드 틀, 결과 덩어리, 그래프, 표)과 배치만 여기서 정해요. */
-html { color-scheme: light; overflow-anchor: none; background: var(--seed-color-bg-layer-basement); } /* 쓰던 칸의 자리는 app.js가 지켜요 */
+html { color-scheme: light; overflow-anchor: none; scroll-padding-top: 8px; background: var(--seed-color-bg-layer-basement); } /* 쓰던 칸의 자리는 app.js가 지켜요 */
 html:has(dialog[open]) { overflow: hidden; }
 body { margin: 0; font-family: var(--seed-font-family); background: var(--seed-color-bg-layer-basement); color: var(--seed-color-fg-neutral); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; --answer-color: var(--seed-color-palette-blue-700); --seed-color-stroke-focus-ring: var(--answer-color); }
 [hidden] { display: none !important; }
@@ -9,21 +9,13 @@ p { margin: 0; }
 .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ico-s { width: 18px; height: 18px; }
 
-main, .mini-wrap { box-sizing: border-box; max-width: calc(600px + 2 * var(--seed-dimension-x7)); margin: 0 auto; padding-inline: var(--seed-dimension-x3); }
-main { padding-block: var(--seed-dimension-x3) var(--seed-dimension-x16); }
+main { box-sizing: border-box; max-width: calc(600px + 2 * var(--seed-dimension-x7)); margin: 0 auto; padding-inline: var(--seed-dimension-x3); }
+main { padding-block: var(--seed-dimension-x6) var(--seed-dimension-x16); }
 .title { margin: 0 0 var(--seed-dimension-x3); font-size: var(--seed-font-size-t9); line-height: var(--seed-line-height-t9); font-weight: var(--seed-font-weight-bold); }
-@media (min-width: 900px) { main { padding-top: var(--seed-dimension-x8); } .title { font-size: var(--seed-font-size-t13); line-height: var(--seed-line-height-t13); } }
+@media (min-width: 900px) { main { padding-top: var(--seed-dimension-x12); } .title { font-size: var(--seed-font-size-t13); line-height: var(--seed-line-height-t13); } }
 .intro { min-height: 40px; margin-bottom: var(--seed-dimension-x6); } /* 안내와 버튼이 높이를 나눠 써서, 바뀌어도 카드가 밀리지 않아요 */
 .lead, .q-note, .foot { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); color: var(--seed-color-fg-neutral-muted); }
 #clear { --seed-color-bg-transparent: var(--seed-color-bg-layer-default); --seed-color-bg-transparent-pressed: var(--seed-color-bg-layer-default-pressed); } /* 회색 바탕에서 잘 보이게 흰색으로 채워요 */
-
-/* 결과가 화면 밖일 때 붙는 줄: 높이 0인 자리에 겹쳐 띄우고, 제목 위에는 줄 높이만큼 자리를 비워요 */
-.mini-wrap { position: sticky; top: 0; height: 0; z-index: 5; }
-#mini-space { min-height: 44px; } /* 한 줄 높이는 처음부터 비워 둬요 */
-.mini { position: absolute; inset: 0 var(--seed-dimension-x3) auto; width: auto; visibility: hidden; background: var(--seed-color-bg-layer-default); border-radius: 0 0 var(--seed-radius-r4) var(--seed-radius-r4); box-shadow: var(--seed-shadow-s2); }
-.mini.on { visibility: visible; }
-.mini .seed-page-banner__content { justify-content: center; text-align: center; }
-.mini b { font-weight: var(--seed-font-weight-bold); font-variant-numeric: tabular-nums; }
 
 /* 카드: 회색 바탕 위의 흰 덩어리. 새 카드가 아래로 쌓여요. 흰 바탕은 따로 그려서, 카드가 늘고 줄 때 아래 끝도 함께 미끄러져요(app.js) */
 .card { position: relative; isolation: isolate; padding: var(--seed-dimension-x5) var(--seed-dimension-x4); }
